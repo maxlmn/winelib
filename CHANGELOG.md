@@ -6,6 +6,9 @@
   line under it: "of" the whole when filtered, the local cost, the gain), the same three pages alike.
 - The cellar's currency is a small dropdown beside its title, instead of a row of buttons.
 - The Tasting Notes page's ribbon (every wine as a coloured bar) is gone: the cards and the map say it better.
+- Bordeaux Index: "Add N missing to the cellar" lists the BI lines the app doesn't hold, each ticked, with the
+  wine it would go to (another vintage of an app wine copied, or a new one from BI's name) and adds the ticked ones
+  as bottles at the BI location, BI's cost as their price and its last trade as their market price, in GBP as BI gives them.
 
 ## v0.9.3
 

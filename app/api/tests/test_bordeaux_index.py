@@ -124,3 +124,28 @@ def test_a_bid_alone_never_prices_a_bottle(bi):
     """Only a last trade is a price: a line with bids and no trade gives no quote (WineLabs then)."""
     bid_only = {**PORTFOLIO[0], "lastTrade": None}
     assert bi.quotes([bi.line(bid_only)]) == {}
+
+
+def test_lines_not_in_the_app_are_added_to_the_cellar(client, bi, monkeypatch):
+    """Another vintage of an app wine copies it; a wine the app doesn't know is made from BI's names. A preview
+    first, then only the lines asked for."""
+    jamet_2020 = {**PORTFOLIO[0], "portfolioRef": "ST_1_4", "lwin18": 101234520200600750, "vintageYear": 2020,
+                  "quantity": 1, "costPrice": 540}
+    other = {**PORTFOLIO[1], "productName": "Domaine Jamet, Cote Rotie, Fructus Voluptas", "producer": "Domaine Jamet"}
+    monkeypatch.setattr(bi, "portfolio", lambda: [PORTFOLIO[0], jamet_2020, other])
+    bi.forget_portfolio()
+    preview = client.post("/api/bordeaux-index/add-missing", json={}).json()
+    by_ref = {a["ref"]: a for a in preview["adds"]}
+    assert set(by_ref) == {"ST_1_4", "ST_1_2"} and preview["saved"] == 0  # Jamet 2019 is already there
+    v = by_ref["ST_1_4"]
+    assert (v["kind"], v["wine"], v["qty"], v["format"], v["location"]) == ("vintage", "Domaine Jamet 2020", 6, "75cl", "Bonded")
+    assert (v["price"], v["market"], v["currency"]) == (90, 120, "GBP")  # 540/6, 720/6: BI's GBP, unconverted
+    n = by_ref["ST_1_2"]
+    assert (n["kind"], n["wine"], n["new_producer"], n["market"]) == ("new", "Domaine Jamet Cote Rotie, Fructus Voluptas 2015", False, None)
+
+    saved = client.post("/api/bordeaux-index/add-missing", json={"refs": ["ST_1_4"], "commit": True}).json()
+    assert saved["saved"] == 1
+    wine = client.get(f"/api/wines/{saved['adds'][0]['wine_id']}").json()
+    assert wine["vintage"] == "2020" and wine["color"] == "Red"
+    r = client.get("/api/bordeaux-index").json()
+    assert {l["ref"]: l["app"]["bottles"] for l in r["lines"]} == {"ST_1_1": 10, "ST_1_4": 6, "ST_1_2": 0}

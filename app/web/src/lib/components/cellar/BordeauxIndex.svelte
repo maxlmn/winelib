@@ -100,6 +100,46 @@
 		}
 	}
 
+	// The BI lines not in the app, as cellar bottles: a preview with each line ticked, the ticked ones added on Add
+	type Add = {
+		ref: string; bi_name: string; vintage: string; kind: 'same' | 'vintage' | 'new'; wine: string; wine_id: number | null;
+		region: string | null; color: string | null; appellation: string | null; new_producer: boolean;
+		qty: number; format: string; location: string; currency: string; price: number | null; market: number | null;
+	};
+	let adds = $state<Add[] | null>(null);
+	let picked = $state<Record<string, boolean>>({});
+	let adding = $state(false);
+	const KIND: Record<Add['kind'], string> = {
+		same: 'to the wine in the app',
+		vintage: 'a new vintage of the wine in the app',
+		new: 'a new wine from BI’s name: check it after'
+	};
+	async function addMissing(commit: boolean) {
+		adding = true;
+		try {
+			const refs = commit ? Object.keys(picked).filter((r) => picked[r]) : null;
+			const res = await fetch('/api/bordeaux-index/add-missing', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ refs, commit })
+			});
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(body.detail ?? `Error ${res.status}`);
+			if (commit) {
+				adds = null;
+				await load();
+			} else {
+				adds = body.adds;
+				picked = Object.fromEntries(body.adds.map((a: Add) => [a.ref, true]));
+			}
+		} catch (e) {
+			await tell(`Couldn’t add BI's wines: ${e instanceof Error ? e.message : e}`);
+		} finally {
+			adding = false;
+		}
+	}
+	const pickedCount = $derived(Object.values(picked).filter(Boolean).length);
+
 	// Sortable wines table: click a header, again to reverse
 	type Col = { key: string; label: string; num: boolean; get: (l: Line) => string | number | null };
 	const COLS: Col[] = [
@@ -151,6 +191,11 @@
 					{applying && !changes ? 'Checking…' : 'Use BI last trades as market prices'}
 				</button>
 			{/if}
+			{#if reply?.totals?.unmatched && !reply.error}
+				<button class="btn" disabled={adding || loading} onclick={() => addMissing(false)} title="The BI lines not found in the app, as bottles at {reply.location || 'your BI location'}">
+					{adding && !adds ? 'Checking…' : `Add ${reply.totals.unmatched} missing to the cellar`}
+				</button>
+			{/if}
 			<button class="btn" disabled={loading} onclick={() => load(true)}>{loading ? 'Loading…' : 'Refresh'}</button>
 		</div>
 	</div>
@@ -187,6 +232,45 @@
 					{applying ? 'Saving…' : `Save ${changes.length} price${changes.length === 1 ? '' : 's'}`}
 				</button>
 				<button class="btn" disabled={applying} onclick={() => (changes = null)}>Cancel</button>
+			</div>
+		</div>
+	{/if}
+
+	{#if adds}
+		<div class="apply card">
+			<div class="label">BI lines not in the app · added as bottles at {adds[0]?.location ?? reply?.location}, BI's cost as their price and its last trade as their market price, in GBP</div>
+			{#if adds.length}
+				<div class="table-wrap">
+					<table>
+						<thead><tr><th></th><th>BI line</th><th>In the app as</th><th class="num">Btl</th><th class="num">Price</th><th class="num">Market</th></tr></thead>
+						<tbody>
+							{#each adds as a (a.ref)}
+								<tr>
+									<td><input type="checkbox" bind:checked={picked[a.ref]} aria-label="Add {a.bi_name} {a.vintage}" /></td>
+									<td>{a.bi_name} <span class="muted num">{a.vintage}</span>{#if a.format !== '75cl'} <span class="muted small">· {a.format}</span>{/if}</td>
+									<td>
+										{#if a.region || a.color}<span class="end"><BottleEnd region={regionColor(a.region)} color={a.color} format={a.format} size={11} title="{regionLabel(a.region)} · {a.color ?? ''}" /></span>{/if}
+										{#if a.wine_id}<a href={links.wine(a.wine_id)}>{a.wine}</a>{:else}{a.wine}{/if}
+										<div class="by-name">
+											{KIND[a.kind]}{a.appellation ? ` · ${a.appellation}` : ''}{a.new_producer ? ' · a new producer' : ''}{a.kind === 'new' && !a.color ? ' · no colour' : ''}
+										</div>
+									</td>
+									<td class="num">{a.qty}</td>
+									<td class="num">{amount(a.price, a.currency)}</td>
+									<td class="num">{amount(a.market, a.currency)}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{:else}
+				<p class="muted">Every BI line is in the app (mixed cases are added by hand).</p>
+			{/if}
+			<div class="apply-buttons">
+				<button class="btn primary" disabled={adding || !pickedCount} onclick={() => addMissing(true)}>
+					{adding ? 'Adding…' : `Add ${pickedCount} to the cellar`}
+				</button>
+				<button class="btn" disabled={adding} onclick={() => (adds = null)}>Cancel</button>
 			</div>
 		</div>
 	{/if}
