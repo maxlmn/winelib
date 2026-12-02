@@ -109,6 +109,78 @@ def _champagne_levels():
     return {sid: name_level(level or "") for sid, level in zip(t["source_id"], t["level"])}
 
 
+# A lieu-dit's share in a cru's outline for it to be that cru, and for it to be partly one (below: the cadastre's and
+# INAO's lines don't quite agree, a sliver along the edge isn't a part)
+LIEU_CRU, LIEU_PART = 0.5, 0.15
+
+
+def _cru_words(text):
+    return {w for w in re.findall(r"[a-z0-9]+", _fold(text)) if w not in {"le", "la", "les", "l", "au", "aux", "du", "de",
+                                                                              "des", "d", "en", "sur", "sous", "premier",
+                                                                              "grand", "cru", "1er", "clos"}}
+
+
+def _best(name, found):
+    """The cru a lieu-dit is, of [(cru name, share)] all large enough: one named after it ("En Cailleret" is Volnay
+    Premier Cru Les Caillerets, not the whole Volnay Premier Cru), else a named climat, else the largest share"""
+    mine = _cru_words(name)
+
+    def score(f):
+        cru, share = f
+        theirs = _cru_words(cru)
+        own = bool(mine & theirs) or any(w[:5] == t[:5] for w in mine for t in theirs if len(w) >= 5 and len(t) >= 5)
+        named = not re.search(r"(premier|grand) cru$", _fold(cru))  # "Volnay premier cru" alone: the village's whole
+        return own, named, share
+    return max(found, key=score)
+
+
+@lru_cache
+def _lieu_levels():
+    """{lieu_dit store id: (1 or 2, the cru's name, its share of the lieu-dit)}: the cadastre's lieux-dits inside an
+    INAO grand or premier cru outline (inao_denom), grand cru first (INAO's premier cru outlines hold the grand crus'
+    land too); one only partly inside (LIEU_PART to LIEU_CRU of it) gets the share it has"""
+    import numpy as np
+    import pyarrow.parquet as pq
+    import shapely
+    import geo
+    try:
+        lieux = pq.read_table(f"{geo.SHAPES_DIR}/lieu_dit.parquet", columns=["source_id", "name", "display"]).to_pydict()
+        inao = pq.read_table(f"{geo.SHAPES_DIR}/inao_denom.parquet", columns=["name", "display"]).to_pydict()
+    except (OSError, ValueError):
+        return {}
+    crus = [(n, g, name_level(n)) for n, g in zip(inao["name"], inao["display"]) if g is not None and name_level(n)]
+    if not crus:
+        return {}
+    shapes = shapely.make_valid(shapely.from_wkb(np.array([g for _, g, _ in crus], dtype=object)))
+    places = shapely.make_valid(shapely.from_wkb(np.array(lieux["display"], dtype=object)))
+    areas = shapely.area(places)
+    pairs = shapely.STRtree(shapes).query(places, predicate="intersects")
+    inside = shapely.area(shapely.intersection(places[pairs[0]], shapes[pairs[1]]))
+    found = {}
+    for i, c, a in zip(pairs[0], pairs[1], inside):
+        if areas[i] and a / areas[i] >= LIEU_PART:
+            found.setdefault(i, []).append((crus[c][0], crus[c][2], round(float(a / areas[i]), 2)))
+    levels = {}
+    for i, hits in found.items():
+        for level in (2, 1):
+            whole = [(n, s) for n, lv, s in hits if lv == level and s >= LIEU_CRU]
+            if whole:
+                cru, share = _best(lieux["name"][i], whole)
+                levels[lieux["source_id"][i]] = (level, cru_case(cru), share)
+                break
+        else:  # partly a cru: the largest part, a grand cru's first
+            level = max(lv for _, lv, _ in hits)
+            cru, share = _best(lieux["name"][i], [(n, s) for n, lv, s in hits if lv == level])
+            levels[lieux["source_id"][i]] = (level, cru_case(cru), share)
+    return levels
+
+
+def lieu_cru(sid):
+    """A lieu-dit's cru: {"cru": 1 or 2, "cru_name", "cru_share"} (share under 1: partly), or {} when it's none"""
+    found = _lieu_levels().get(sid)
+    return {"cru": found[0], "cru_name": found[1], "cru_share": found[2]} if found else {}
+
+
 def vineyard_level(v):
     boundary = getattr(v, "boundary", None) or ""
     if boundary.startswith("champagne_cru:"):
@@ -121,8 +193,10 @@ def vineyard_level(v):
 def warm():
     """Works out the vineyards' crus ahead of the first map request (geo.warm)."""
     _vineyard_levels()
+    _lieu_levels()
 
 
 def reset():
     _vineyard_levels.cache_clear()
+    _lieu_levels.cache_clear()
     _champagne_levels.cache_clear()

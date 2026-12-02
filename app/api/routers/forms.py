@@ -1145,7 +1145,16 @@ def lookup_vineyards(q: str = "", region_id: int | None = None, limit: int = Que
     import lieux_dits
     taken = {b for b, in session.query(Vineyard.boundary).filter(Vineyard.boundary.like("lieu_dit:%"))}
     hits = [h for h in lieux_dits.search(q) if f"lieu_dit:{h[0]}" not in taken] if len(q.strip()) >= 3 else []
-    return out + [{"id": -(i + 1), "name": f"{name} · {d.get('commune_name') or '?'} (lieu-dit)", "ref": f"lieu_dit:{sid}"}
+    from crus import lieu_cru
+
+    def kind(sid):  # "lieu-dit · Premier Cru", "lieu-dit · 40% Premier Cru"
+        c = lieu_cru(sid)
+        if not c:
+            return "lieu-dit"
+        rank = "Grand Cru" if c["cru"] == 2 else "Premier Cru"
+        pct = -(-round(c["cru_share"] * 100) // 5) * 5  # up to the next 5% (lib/cru.ts lieuCru)
+        return f"lieu-dit · {rank}" if pct >= 100 else f"lieu-dit · {pct}% {rank}"
+    return out + [{"id": -(i + 1), "name": f"{name} · {d.get('commune_name') or '?'} ({kind(sid)})", "ref": f"lieu_dit:{sid}"}
                   for i, (sid, name, d) in enumerate(hits)]
 
 
@@ -1154,13 +1163,13 @@ def lookup_lieux_dits(q: str = "", limit: int = Query(LOOKUP_LIMIT, le=50), sess
     """The cadastre's lieux-dits (the map store) whose name has every word of q (3 letters at least), the most in vines
     first: to make one a wine's vineyard, or a vineyard's outline. `mine`: the vineyard it is already, if any."""
     import lieux_dits
-    from crus import cru_case
+    from crus import cru_case, lieu_cru
     if len(q.strip()) < 3:
         return []
     mine = dict(session.query(Vineyard.boundary, Vineyard.id).filter(Vineyard.boundary.like("lieu_dit:%")).all())
     return [{"id": i + 1, "name": cru_case(name), "ref": f"lieu_dit:{sid}", "village": d.get("commune_name"),
              "aocs": [a for a in (d.get("aocs") or "").split("; ") if a], "vines": d.get("vines"),
-             "mine": mine.get(f"lieu_dit:{sid}")}
+             "mine": mine.get(f"lieu_dit:{sid}"), **lieu_cru(sid)}
             for i, (sid, name, d) in enumerate(lieux_dits.search(q, limit))]
 
 

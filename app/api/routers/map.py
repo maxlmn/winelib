@@ -14,7 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 import geo
-from crus import cru_case
+from crus import cru_case, lieu_cru
 from cellar import figures
 from db import Appellation, Bottle, Region, TastingNote, Vineyard, Wine, get_session
 
@@ -209,7 +209,8 @@ def lieux_dits(bbox: str, session: Session = Depends(get_session)):
     for sid, name, details, geometry in found:
         d = json.loads(details) if details else {}
         props = {"id": f"lieu_dit:{sid}", "kind": "lieu-dit", "name": cru_case(name), "village": d.get("commune_name"),
-                 "aocs": d.get("aocs"), "vines": d.get("vines"), "vineyard_id": mine.get(f"lieu_dit:{sid}")}
+                 "aocs": d.get("aocs"), "vines": d.get("vines"), "vineyard_id": mine.get(f"lieu_dit:{sid}"),
+                 **lieu_cru(sid)}
         features.append(f'{{"type":"Feature","properties":{json.dumps(props, ensure_ascii=False)},"geometry":{geometry}}}')
     return json_response('{"type":"FeatureCollection","features":[' + ",".join(features) + '],"more":false}')
 

@@ -27,7 +27,8 @@
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import type { Extent } from '#lib/geo.ts';
 	import { createMap, setBasemap } from '#lib/basemap.ts';
-	import { cruShade, darken } from '#lib/cru.ts';
+	import { cruShade, darken, lieuCru, lieuPartial, type LieuCru } from '#lib/cru.ts';
+	import CruPin from '#lib/components/CruPin.svelte';
 	import { accentColor, theme } from '#lib/theme.svelte.ts';
 	import { contourRev, contours } from '#lib/contours.svelte.ts';
 	import { addContourLayers, contoursOf, paintContours, setContourData } from '#lib/mapContours.ts';
@@ -117,7 +118,7 @@
 	let ready = $state(false);
 	let hovered = $state<MapProps | null>(null);
 	// The cadastre's lieux-dits in view (zoomed in, with the vineyards shown): read from the store as the map moves
-	type LieuProps = { id: string; name: string; village: string | null; aocs: string | null; vines: number | null; vineyard_id?: number | null };
+	type LieuProps = LieuCru & { id: string; name: string; village: string | null; aocs: string | null; vines: number | null; vineyard_id?: number | null };
 	let lieuBusy = $state(false);
 	let lieuError = $state('');
 	async function runLieu(l: LieuProps) {
@@ -545,8 +546,9 @@
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={lieuPinned}>
 			{#if lieuPinned}<button class="close" onclick={() => (pinnedLieu = null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">lieu-dit · cadastre</div>
-			<b>{lieu.name}</b>
+			<b>{lieu.name}</b><CruPin cru={lieu.cru} partial={lieuPartial(lieu)} />
 			{#if lieu.village}<div class="muted">{lieu.village}</div>{/if}
+			{#if lieuCru(lieu)}<div class="cru">{lieuCru(lieu)}</div>{/if}
 			{#if lieu.aocs}<div class="aocs">{lieu.aocs.split('; ').slice(0, 3).join(' · ')}{lieu.aocs.split('; ').length > 3 ? ' …' : ''}</div>{/if}
 			{#if lieu.vines}<div class="muted num">{Math.round(lieu.vines * 100)}% in AOC vines</div>{/if}
 			{#if lieu.vineyard_id}<a class="go" href={links.vineyard(lieu.vineyard_id)} tabindex={lieuPinned ? 0 : -1}>Its page →</a>{/if}
@@ -559,7 +561,7 @@
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={isPinned}>
 			{#if isPinned}<button class="close" onclick={() => onselect(null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">{card.kind}</div>
-			<b>{card.name}</b>
+			<b>{card.name}</b><CruPin cru={card.cru} />
 			{#if card.village || card.subregion}
 				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
 			{/if}
@@ -640,6 +642,11 @@
 	}
 	.aocs {
 		font-size: 12px;
+		margin-top: 2px;
+	}
+	.cru {
+		font-size: 12px;
+		font-weight: 600;
 		margin-top: 2px;
 	}
 	.go {

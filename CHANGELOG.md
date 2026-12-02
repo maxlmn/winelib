@@ -9,6 +9,12 @@
 - Bordeaux Index: "Add N missing to the cellar" lists the BI lines the app doesn't hold, each ticked, with the
   wine it would go to (another vintage of an app wine copied, or a new one from BI's name) and adds the ticked ones
   as bottles at the BI location, BI's cost as their price and its last trade as their market price, in GBP as BI gives them.
+- Lieux-dits say which grand or premier cru they lie in (INAO's outlines), or how much of one: "In Volnay Premier
+  Cru Les Caillerets", "40% in Savigny-lès-Beaune Premier Cru Aux Fourneaux" (the share up to the next 5%): on the map's lieu-dit card, a lieu-dit
+  vineyard's page, and the wine form's vineyard search ("lieu-dit · Premier Cru").
+- A small badge beside a cru's name on the map's cards and a lieu-dit vineyard's page: gold "GC" for a grand cru,
+  silver "1er" for a premier cru, dashed when the lieu-dit is only partly in it.
+- Home: the map's focused vineyard (else appellation) keeps its card open, with the link to its page.
 
 ## v0.9.3
 
