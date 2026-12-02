@@ -13,7 +13,7 @@ from collections import defaultdict
 from sqlalchemy.orm import joinedload
 
 import geo
-from crus import cru_case
+from crus import cru_case, lieu_cru
 from models import Vineyard, Wine
 
 ARTICLES = {"le", "la", "les", "l", "au", "aux", "du", "de", "des", "d", "en", "sur", "sous"}
@@ -277,7 +277,8 @@ def outline(sid):
 
 
 def details(boundary):
-    """A lieu-dit vineyard's details from the store: {"name" (the cadastre's), "village", "aocs" [...], "vines"}; None
+    """A lieu-dit vineyard's details from the store: {"name" (the cadastre's), "village", "aocs" [...], "vines", and
+    its cru when it's in one: "cru", "cru_name", "cru_share" (crus.lieu_cru)}; None
     for another boundary or one the store doesn't have"""
     if not boundary or not boundary.startswith("lieu_dit:"):
         return None
@@ -291,4 +292,4 @@ def details(boundary):
         return None
     d = json.loads(dets[i]) if dets[i] else {}
     return {"name": cru_case(names[i]), "village": d.get("commune_name"), "aocs": [a for a in (d.get("aocs") or "").split("; ") if a],
-            "vines": d.get("vines")}
+            "vines": d.get("vines"), **lieu_cru(sid)}

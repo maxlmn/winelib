@@ -38,3 +38,20 @@ export function darken(hex: string, notches: number): string {
 }
 
 export const cruShade = (hex: string, cru: number | undefined | null) => darken(hex, cru ?? 0);
+
+/** A lieu-dit's cru (the API's crus.lieu_cru): the grand or premier cru it lies in, or the share of it that does */
+export type LieuCru = { cru?: 1 | 2 | null; cru_name?: string | null; cru_share?: number | null };
+
+/** "In Volnay Premier Cru Les Caillerets", "In Chambertin (Grand Cru)", "90% in Savigny-lès-Beaune Premier Cru Les
+ * Vergelesses"; null for none. The share up to the next 5% (the cadastre's and INAO's lines don't quite agree: a
+ * lieu-dit wholly inside measures 97-99%, which is 100%: no figure) */
+/** Whether a lieu-dit is only partly in its cru (the share, up to the next 5%, under 100%) */
+export const lieuPartial = (l: LieuCru) => !!l.cru && Math.ceil(Math.round((l.cru_share ?? 1) * 100) / 5) * 5 < 100;
+
+export function lieuCru(l: LieuCru): string | null {
+	if (!l.cru || !l.cru_name) return null;
+	const rank = l.cru === 2 ? 'Grand Cru' : 'Premier Cru';
+	const name = /(grand|premier|1er) cru/i.test(l.cru_name) ? l.cru_name : `${l.cru_name} (${rank})`;
+	const pct = Math.ceil(Math.round((l.cru_share ?? 1) * 100) / 5) * 5;
+	return pct >= 100 ? `In ${name}` : `${pct}% in ${name}`;
+}

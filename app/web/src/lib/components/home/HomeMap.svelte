@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { portal } from '#lib/portal.ts';
 	import WineMap from '#lib/components/WineMap.svelte';
-	import type { Layers } from '#lib/components/WineMap.svelte';
+	import type { Layers, Selection } from '#lib/components/WineMap.svelte';
 	import { links } from '#lib/links.ts';
 	import { appSettings } from '#lib/settings.svelte.ts';
 	import { bbox } from '#lib/geo.ts';
@@ -131,6 +131,19 @@
 	const point = $derived(focus?.point ?? null);
 	const vines = $derived(!point && place?.vineyards?.features.length ? place.vineyards : null);
 	const apps = $derived(!point && place?.appellations?.features.length ? place.appellations : null);
+	// The focused wine's vineyard (else its appellation) keeps its card open, with the link to its page; a click on
+	// another shape opens that one's instead, ✕ closes it. A producer's or an evening's several shapes: none.
+	let picked = $state<Selection | undefined>(undefined); // undefined: the focus's own
+	$effect(() => {
+		void place?.id;
+		picked = undefined;
+	});
+	const focusSelected = $derived.by((): Selection => {
+		if (ofProducer || point) return null;
+		if (vines) return vines.features.length === 1 ? { kind: 'vineyard', id: vines.features[0].properties.id } : null;
+		return apps?.features.length === 1 ? { kind: 'appellation', id: apps.features[0].properties.id } : null;
+	});
+	const selected = $derived(picked === undefined ? focusSelected : picked);
 	// on a vineyard: it alone filled, its appellation an outline around it
 	const layers = $derived<Layers>({ appellation: vines && place?.id?.[0] !== 'p' ? 'outline' : 'fill', vineyard: 'fill', lieu: 'outline' });
 	// at least `min` degrees across, centred on the box: a speck of a vineyard still shows its slope
@@ -205,13 +218,13 @@
 			appellations={apps}
 			vineyards={vines}
 			{layers}
-			selected={null}
+			{selected}
 			basemap={appSettings.map_default_basemap}
 			fitKey={point ? `place:${point.join(',')}` : `home:${place.id ?? ''}`}
 			pin={point}
 			flyMs={900}
 			{extent}
-			onselect={() => {}}
+			onselect={(p) => (picked = p && (p.kind === 'appellation' || p.kind === 'vineyard') ? { kind: p.kind, id: p.id } : null)}
 			worldCopies={false}
 			cardSide={full && !phone ? 'right' : 'left'}
 			padLeft={full && !phone ? padColumn : 0}

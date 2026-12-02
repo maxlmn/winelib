@@ -80,3 +80,33 @@ def test_cru_case():
     assert cru_case("Chablis 1er cru Montmains") == "Chablis 1er Cru Montmains"
     assert cru_case("Grand cru classé") == "Grand Cru classé"
     assert cru_case("Les Grands Échezeaux") == "Les Grands Échezeaux" and cru_case(None) is None
+
+
+def test_lieux_dits_inside_a_cru(tmp_path, monkeypatch):
+    """A lieu-dit mostly inside a grand cru is that grand cru (though INAO's premier cru covers it too), one inside a
+    premier cru only is it, one a third inside is partly it, with its share; a sliver along the edge isn't."""
+    from shapely.geometry import box
+    import geo
+    from tests.conftest import write_shapes
+    write_shapes(str(tmp_path), "inao_denom", [
+        ("1", "Chambertin", None, box(4.0, 47.0, 4.01, 47.01).wkb),
+        ("2", "Gevrey-Chambertin premier cru", None, box(4.0, 47.0, 4.03, 47.01).wkb),
+        ("3", "Gevrey-Chambertin premier cru Les Cazetiers", None, box(4.014, 47.0, 4.026, 47.01).wkb)])
+    write_shapes(str(tmp_path), "lieu_dit", [
+        ("21295:clos-de-beze", "Clos de Beze", None, box(4.002, 47.002, 4.008, 47.008).wkb),
+        ("21295:les-cazetiers", "Les Cazetiers", None, box(4.015, 47.002, 4.025, 47.008).wkb),
+        ("21295:en-partie", "En Partie", None, box(4.026, 47.002, 4.04, 47.008).wkb),  # 4/14 inside: partly
+        ("21295:au-bord", "Au Bord", None, box(4.029, 47.002, 4.05, 47.008).wkb),  # 1/21: a sliver
+        ("21295:en-champs", "En Champs", None, box(4.1, 47.1, 4.11, 47.11).wkb)], "vineyard")
+    monkeypatch.setattr(geo, "SHAPES_DIR", str(tmp_path))
+    crus.reset()
+    try:
+        got = {sid.split(":")[1]: crus.lieu_cru(sid) for sid in (
+            "21295:clos-de-beze", "21295:les-cazetiers", "21295:en-partie", "21295:au-bord", "21295:en-champs")}
+        assert got["clos-de-beze"] == {"cru": 2, "cru_name": "Chambertin", "cru_share": 1.0}
+        # named after it, not the village's whole premier cru
+        assert got["les-cazetiers"] == {"cru": 1, "cru_name": "Gevrey-Chambertin Premier Cru Les Cazetiers", "cru_share": 1.0}
+        assert got["en-partie"] == {"cru": 1, "cru_name": "Gevrey-Chambertin Premier Cru", "cru_share": 0.29}
+        assert got["au-bord"] == got["en-champs"] == {}
+    finally:
+        crus.reset()

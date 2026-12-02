@@ -1,3 +1,4 @@
+import type { LieuCru } from '#lib/cru.ts';
 import type { Family } from './grapes.ts';
 import { loadJson } from './http.ts';
 import { regionColorsByName } from '#lib/regions.svelte.ts';
@@ -285,7 +286,7 @@ export interface VineyardDetail extends RegionInfo {
 	drawn: boolean;
 	/** a lieu-dit from the cadastre: its name there, village, the appellations its land is eligible for (most
 	 * specific first), the share of it in AOC vines */
-	lieu_dit?: { name: string; village: string | null; aocs: string[]; vines: number | null } | null;
+	lieu_dit?: (LieuCru & { name: string; village: string | null; aocs: string[]; vines: number | null }) | null;
 	appellations: Ref[];
 	stats: CellarTotals & { tastings: number };
 	wines: CatalogEntry[];
