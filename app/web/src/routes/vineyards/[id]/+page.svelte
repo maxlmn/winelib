@@ -20,13 +20,13 @@
 
 	let { data } = $props();
 	const v = $derived(data.detail);
-	// Where it lies, the title's trail: its region, sub-region, village, appellation(s), then the cadastre's lieu-dit
+	// Where it lies, the title's trail: its region, sub-region, appellation(s), village, then the cadastre's lieu-dit
 	// it's in (not for a lieu-dit vineyard: it is one), its share when it isn't wholly in it
 	const where = $derived([
 		v.region,
 		v.subregion,
-		v.village && { label: v.village, place: 'village' as const },
 		...v.appellations.map((a) => ({ label: a.name, href: links.appellation(a.id), title: 'Its appellation', place: 'appellation' as const, cru: a.cru })),
+		v.village && { label: v.village, place: 'village' as const },
 		...(!v.lieu_dit && v.lieux?.length ? [{ label: v.lieux.map(lieuShare).join(' · '), title: 'The cadastre’s lieux-dits it lies in', place: 'lieu' as const }] : [])
 	]);
 	const nWines = $derived(v.wines.reduce((n, w) => n + w.vintages.length, 0));

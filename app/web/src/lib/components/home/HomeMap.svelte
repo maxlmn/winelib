@@ -31,7 +31,9 @@
 		counts = null,
 		caption = null,
 		column = 540,
-		framed = $bindable(null)
+		framed = $bindable(null),
+		onregion = null,
+		regionHint
 	}: {
 		minHeight?: number;
 		focus?: Focus | null;
@@ -45,6 +47,10 @@
 		column?: number;
 		/** an evening's wines the map frames (all of them, or the last alone when they lie far apart), once known */
 		framed?: number[] | null;
+		/** a region clicked: the page's own answer (the cellar filters its list by it) instead of the region's card */
+		onregion?: ((r: RegionProps) => void) | null;
+		/** what a region's card says a click does, with onregion */
+		regionHint?: string;
 	} = $props();
 
 	type By = 'both' | 'cellar' | 'tasted';
@@ -221,7 +227,9 @@
 	{#if regions && place}
 		<WineMap
 			{regions}
-			regionHref={(r: RegionProps) => links.region(r.name)}
+			regionHref={onregion ? null : (r: RegionProps) => links.region(r.name)}
+			{onregion}
+			{regionHint}
 			appellations={apps}
 			vineyards={vines}
 			{layers}
