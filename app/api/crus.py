@@ -134,18 +134,44 @@ def _best(name, found):
     return max(found, key=score)
 
 
+# The store's lieu_dit file says its crus itself once store_facts.py has run (build_shapes.py runs it): this key in
+# its schema metadata, each lieu-dit's cru in its details ("cru", "cru_name", "cru_share")
+FACTS_KEY = b"winelib_lieu_crus"
+
+
 @lru_cache
 def _lieu_levels():
+    """{lieu_dit store id: (1 or 2, the cru's name, its share of the lieu-dit)}: as the store's lieu_dit file says
+    (store_facts.py), else worked out here (compute_lieu_levels)"""
+    import json
+    import pyarrow.parquet as pq
+    import geo
+    path = f"{geo.SHAPES_DIR}/lieu_dit.parquet"
+    try:
+        stored = FACTS_KEY in (pq.read_schema(path).metadata or {})
+    except (OSError, ValueError):
+        return {}
+    if not stored:
+        return compute_lieu_levels(geo.SHAPES_DIR)
+    t = pq.read_table(path, columns=["source_id", "details"]).to_pydict()
+    levels = {}
+    for sid, d in zip(t["source_id"], t["details"]):
+        if d and '"cru"' in d:
+            d = json.loads(d)
+            levels[sid] = (d["cru"], d["cru_name"], d["cru_share"])
+    return levels
+
+
+def compute_lieu_levels(shapes_dir):
     """{lieu_dit store id: (1 or 2, the cru's name, its share of the lieu-dit)}: the cadastre's lieux-dits inside an
     INAO grand or premier cru outline (inao_denom), grand cru first (INAO's premier cru outlines hold the grand crus'
     land too); one only partly inside (LIEU_PART to LIEU_CRU of it) gets the share it has"""
     import numpy as np
     import pyarrow.parquet as pq
     import shapely
-    import geo
     try:
-        lieux = pq.read_table(f"{geo.SHAPES_DIR}/lieu_dit.parquet", columns=["source_id", "name", "display"]).to_pydict()
-        inao = pq.read_table(f"{geo.SHAPES_DIR}/inao_denom.parquet", columns=["name", "display"]).to_pydict()
+        lieux = pq.read_table(f"{shapes_dir}/lieu_dit.parquet", columns=["source_id", "name", "display"]).to_pydict()
+        inao = pq.read_table(f"{shapes_dir}/inao_denom.parquet", columns=["name", "display"]).to_pydict()
     except (OSError, ValueError):
         return {}
     crus = [(n, g, name_level(n)) for n, g in zip(inao["name"], inao["display"]) if g is not None and name_level(n)]
@@ -173,6 +199,7 @@ def _lieu_levels():
             cru, share = _best(lieux["name"][i], [(n, s) for n, lv, s in hits if lv == level])
             levels[lieux["source_id"][i]] = (level, cru_case(cru), share)
     return levels
+
 
 
 def lieu_cru(sid):
