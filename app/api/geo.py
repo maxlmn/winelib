@@ -199,6 +199,8 @@ def reset():
     for fn in (_source, _full_index, detail, _manifest_stamp, _region_outlines, _lieux_dits, _lieu_pos):
         fn.cache_clear()
     crus.reset()
+    import lieux_dits
+    lieux_dits.reset()
 
 
 @lru_cache(maxsize=1)

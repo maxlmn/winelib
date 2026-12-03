@@ -1,4 +1,4 @@
-import type { LieuCru } from '#lib/cru.ts';
+import type { LieuCru, LieuIn } from '#lib/cru.ts';
 import type { Family } from './grapes.ts';
 import { loadJson } from './http.ts';
 import { regionColorsByName } from '#lib/regions.svelte.ts';
@@ -296,6 +296,8 @@ export interface VineyardDetail extends RegionInfo {
 	 * specific first), the share of it in AOC vines */
 	/** 2 grand cru, 1 premier cru, 0 otherwise: the title's badge */
 	cru?: number;
+	/** the cadastre's lieux-dits its outline lies in (not a lieu-dit itself), the largest share first */
+	lieux?: LieuIn[];
 	lieu_dit?: (LieuCru & { name: string; village: string | null; aocs: string[]; vines: number | null }) | null;
 	appellations: Ref[];
 	stats: CellarTotals & { tastings: number };

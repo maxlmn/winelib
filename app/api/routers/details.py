@@ -385,12 +385,22 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
         "drawn": geo.custom_id(v.boundary) is not None,  # an outline drawn in the app (a lieu-dit taken replaces it)
         # a lieu-dit from the cadastre: its name there, village, the appellations its land is eligible for, its vines
         "lieu_dit": lieux_dits.details(v.boundary),
+        # the cadastre's lieux-dits its outline lies in (not one itself): their names, shares and facts
+        "lieux": lieux_dits.containing(session, v.boundary),
         "appellations": [{"id": i, "name": n} for i, n in sorted(apps.items(), key=lambda x: x[1])],
         "stats": {**_cellar_totals(lines), "tastings": len(history)},
         "wines": wine_catalog(session, wines),
         "cellar": lines,
         "tastings": history,
     }
+
+
+@router.get("/api/vineyards/{vineyard_id}/lieux")
+def vineyard_lieux(vineyard_id: int, session: Session = Depends(get_session)):
+    """A vineyard's cadastre facts for its map card: its own lieu-dit's ({"lieu_dit"}), else the lieux-dits its
+    outline lies in ({"lieux": [...]}, the largest share first)."""
+    v = _get(session, Vineyard, vineyard_id, "Vineyard")
+    return {"id": v.id, "lieu_dit": lieux_dits.details(v.boundary), "lieux": lieux_dits.containing(session, v.boundary)}
 
 
 # --- Regions ---------------------------------------------------------------------------------------------
