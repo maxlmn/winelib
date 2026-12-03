@@ -102,7 +102,7 @@
 	const showVintages = $derived(wine.vintages.length > 1 || inCellar.length > 0 || tasted.length > 0);
 
 	const [drinkFrom, drinkTo] = $derived(wine.drink_window);
-	// The header says the producer, cuvée, vintage, colour and region › village › appellation › vineyard (its outline on the map); this
+	// The header says the producer, cuvée, vintage, colour and region › appellation › village › vineyard (its outline on the map); this
 	// line the rest:
 	// under the appellation: its grapes (each linked), blend and drinking window, whichever it has (a sparkling wine's
 	// disgorgement is in the title, smaller, after its vintage: "NV Disg. 24", the full date in its tooltip)
@@ -203,8 +203,8 @@
 	{title}
 	trail={[
 		wine.region,
-		wine.vineyard?.village && { label: wine.vineyard.village, place: 'village' as const },
 		wine.appellation && { label: wine.appellation.name, href: links.appellation(wine.appellation.id), place: 'appellation' as const, cru: wine.appellation.cru },
+		wine.vineyard?.village && { label: wine.vineyard.village, place: 'village' as const },
 		wine.vineyard && { label: shortName(wine.vineyard.name), href: links.vineyard(wine.vineyard.id), title: 'Its vineyard', place: 'vineyard' as const, cru: wine.vineyard.cru }
 	]}
 	regionColor={wine.region_color}

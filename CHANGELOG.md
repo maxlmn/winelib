@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The cellar's map: a region clicked filters the list to its wines (clicked again, the filter off). Trails put the appellation before the village (region › appellation › village › vineyard). The village icon on the map's vineyard card and in the map page's vineyard tree (vineyards with theirs).
 - Icons for villages (a steeple between two roofs) and vineyards (a hatched plot), in the title trails and the map's cards.
 - The cellar's map opens on the country most of its bottles come from when it holds half of them at least (France), not on the whole world for a few bottles from California or Japan.
 - A place's kind told by its type, on pages and on the map alike: regions in small caps, appellations in semibold, lieux-dits in italics (as IGN's maps print them), villages plain.

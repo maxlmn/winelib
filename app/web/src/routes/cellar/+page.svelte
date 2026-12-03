@@ -211,7 +211,14 @@
 
 <!-- The storage cards sit on the page itself: not cards in a card -->
 {#if onMap}
-	<HomeMap full by="cellar" focus={pointed ? { wineId: pointed.wine_id, region: pointed.region } : null} />
+	<!-- a region clicked: the list filtered to it (again: the filter off) -->
+	<HomeMap
+		full
+		by="cellar"
+		focus={pointed ? { wineId: pointed.wine_id, region: pointed.region } : null}
+		regionHint="Click to show its wines"
+		onregion={(r) => setFilters({ ...filters, region: filters.region.length === 1 && filters.region[0] === r.name ? [] : [r.name] })}
+	/>
 {/if}
 
 <div class="panel card" class:flat={view === 'cards' && shown.length > 0 && !onMap}>

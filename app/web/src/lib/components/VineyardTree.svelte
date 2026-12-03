@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { buildTree } from '#lib/vineyards.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { VineyardRow } from '#lib/vineyards.ts';
 
 	interface Props {
@@ -49,13 +50,13 @@
 	const owned = (list: VineyardRow[]) => list.reduce((n, r) => n + r.bottles, 0);
 </script>
 
-{#snippet group(key: string, label: string, list: VineyardRow[], depth: number)}
+{#snippet group(key: string, label: string, list: VineyardRow[], depth: number, village = false)}
 	{@const s = pickState(list)}
 	{@const b = owned(list)}
 	<div class="node" style:padding-left="{depth * 14}px">
 		<button class="chev" class:open={isOpen(key)} onclick={() => toggleOpen(key)} aria-label="Expand">▸</button>
 		<input type="checkbox" checked={s.all} use:indeterminate={s.some} onchange={() => togglePick(list)} />
-		<button class="label" onclick={() => toggleOpen(key)}>{label}</button>
+		<button class="label" onclick={() => toggleOpen(key)}>{#if village}<Icon name="village" size={12} /> {/if}{label}</button>
 		<span class="count muted num">{s.n ? `${s.n}/` : ''}{list.length}</span>
 		{#if b}<span class="badge num">{b}</span>{/if}
 	</div>
@@ -65,7 +66,7 @@
 	{#each list as r (r.id)}
 		<div class="node leaf" class:sel={selectedId === r.id} style:padding-left="{depth * 14 + 18}px">
 			<input type="checkbox" checked={picked.has(r.id)} onchange={() => togglePick([r])} />
-			<button class="label" onclick={() => onfocus(r)}>{r.name}</button>
+			<button class="label" onclick={() => onfocus(r)}><Icon name="vineyard" size={11} /> {r.name}</button>
 			{#if r.bottles}<span class="badge num">{r.bottles}</span>{/if}
 		</div>
 	{/each}
@@ -73,7 +74,7 @@
 
 {#snippet villages(list: (typeof tree)[number]['villages'], depth: number)}
 	{#each list as v (v.key)}
-		{@render group(v.key, v.name ?? 'Other vineyards', v.rows, depth)}
+		{@render group(v.key, v.name ?? 'Other vineyards', v.rows, depth, !!v.name)}
 		{#if isOpen(v.key)}{@render leaves(v.rows, depth + 1)}{/if}
 	{/each}
 {/snippet}

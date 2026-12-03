@@ -59,6 +59,8 @@
 		onregion?: ((r: RegionProps) => void) | null;
 		/** clicking a region opens its card with a link to this page (the home map), instead of onregion */
 		regionHref?: ((r: RegionProps) => string) | null;
+		/** a region's card's hint at what a click does (onregion) */
+		regionHint?: string;
 		/** what a lieu-dit's card offers when clicked */
 		lieuAction?: LieuAction | null;
 		/** where the hover card sits: the right when something covers the map's left (a full map's page column) */
@@ -82,7 +84,7 @@
 	let {
 		appellations, vineyards, layers = DEFAULT_LAYERS, here = null,
 		selected, basemap, fitKey, extent = null, onselect, pinCard = true,
-		regions = null, onregion = null, regionHref = null, worldCopies = true, lieuAction = null, cardSide = 'left', padLeft = 0, padBottom = 0, flyMs = 0, pin = null,
+		regions = null, onregion = null, regionHref = null, regionHint = 'Click to explore', worldCopies = true, lieuAction = null, cardSide = 'left', padLeft = 0, padBottom = 0, flyMs = 0, pin = null,
 		onmap, quiet = false
 	}: Props = $props();
 
@@ -568,7 +570,7 @@
 			{#if regionCard.tastings}<div class="num tasted">✎ {plural(regionCard.tastings, 'tasting')}</div>{/if}
 			<!-- the card's link shown from the first hover: a click keeps the card (it follows the pointer till then) -->
 			{#if regionHref}<a class="go" href={regionHref(regionCard)} tabindex={regionPinned ? 0 : -1}>Open region →</a>
-			{:else}<div class="muted hint">Click to explore</div>{/if}
+			{:else}<div class="muted hint">{regionHint}</div>{/if}
 		</div>
 	{:else if lieu}
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={lieuPinned}>
@@ -592,7 +594,7 @@
 			<div class="kind">{#if card.kind === 'vineyard'}<Icon name="vineyard" size={11} /> {/if}{card.kind}</div>
 			<b title={card.name} class="place-{card.kind}">{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} name={card.kind === 'vineyard' ? undefined : card.name} />
 			{#if card.village || card.subregion}
-				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
+				<div class="muted">{card.subregion ?? ''}{#if card.subregion && card.village} · {/if}{#if card.village}<Icon name="village" size={12} /> {card.village}{/if}</div>
 			{/if}
 			{#if cardLieux}
 				{@const facts = cardLieux.lieu_dit ?? cardLieux.lieux[0] ?? null}
