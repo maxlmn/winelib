@@ -20,6 +20,15 @@
 
 	let { data } = $props();
 	const v = $derived(data.detail);
+	// Where it lies, the title's trail: its region, sub-region, village, appellation(s), then the cadastre's lieu-dit
+	// it's in (not for a lieu-dit vineyard: it is one), its share when it isn't wholly in it
+	const where = $derived([
+		v.region,
+		v.subregion,
+		v.village,
+		...v.appellations.map((a) => ({ label: a.name, href: links.appellation(a.id), title: 'Its appellation' })),
+		...(!v.lieu_dit && v.lieux?.length ? [{ label: `lieu-dit ${v.lieux.map(lieuShare).join(' · ')}`, href: null, title: 'The cadastre’s lieux-dits it lies in' }] : [])
+	]);
 	const nWines = $derived(v.wines.reduce((n, w) => n + w.vintages.length, 0));
 
 	// Its own outline, drawn or imported on its map (DetailMap, OutlineTools): the map reloads once one is saved or removed
@@ -71,7 +80,7 @@
 {#snippet title()}{v.name}<CruPin cru={v.cru} big />{/snippet}
 
 {#key v.id}
-	<DetailHeader kind={['Vineyard', v.source ?? (v.lieu_dit ? 'lieu-dit' : null)].filter(Boolean).join(' · ')} {title} trail={[v.region, v.subregion, v.village]} regionColor={v.region_color} regionHref={v.region ? links.region(v.region) : null} {actions} aside={map}>
+	<DetailHeader kind={['Vineyard', v.source ?? (v.lieu_dit ? 'lieu-dit' : null)].filter(Boolean).join(' · ')} {title} trail={where} regionColor={v.region_color} regionHref={v.region ? links.region(v.region) : null} {actions} aside={map}>
 		{#if v.lieu_dit}
 			<div class="lieu">
 				<div>
