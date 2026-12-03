@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ColorMark from '#lib/components/ColorMark.svelte';
-	import type { CatalogEntry } from '#lib/api/details.ts';
+	import { catalogKey, type CatalogEntry } from '#lib/api/details.ts';
 	import { links } from '#lib/links.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appSettings } from '#lib/settings.svelte.ts';
@@ -11,9 +11,13 @@
 		wines: CatalogEntry[];
 		/** list the producer on each line (pages that aren't a producer's) */
 		showProducer?: boolean;
+		/** a cuvée pointed at (hovered, per Settings' map follow, or clicked): shown on the page's map */
+		onwine?: (w: CatalogEntry) => void;
+		/** the cuvée shown on the map (keyOf): marked */
+		shown?: string | null;
 	}
 
-	let { wines, showProducer = false }: Props = $props();
+	let { wines, showProducer = false, onwine, shown: shownKey = null }: Props = $props();
 
 	// Vintages neither in the cellar nor tasted (known only from a critic's review): hidden until asked for
 	const seen = (v: CatalogEntry['vintages'][number]) => v.bottles > 0 || v.tastings > 0;
@@ -24,7 +28,7 @@
 	);
 	// a column of labels at the right when any line has one (empty on the others: the columns line up)
 	// a cuvée's vintages folded into one line ("13 vintages · 2008–2017 · 7 bottles · 12 tasted"), a click opens them
-	const keyOf = (w: CatalogEntry) => `${w.producer_id}|${w.cuvee}|${w.appellation?.id}|${w.varietal}`;
+	const keyOf = catalogKey;
 	const opened = new SvelteSet<string>();
 	const toggle = (key: string) => (opened.has(key) ? opened.delete(key) : opened.add(key));
 	function summary(vs: CatalogEntry['vintages']) {
@@ -65,7 +69,14 @@
 			<!-- The line under the headline: the appellation and grape it doesn't already show -->
 			{@const appInSub = !!(w.cuvee && w.appellation)}
 			{@const grapeInSub = !!(w.varietal && (w.cuvee || w.appellation))}
-			<li class:with-labels={withLabels}>
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<li
+				class:with-labels={withLabels}
+				class:points={!!onwine}
+				class:shown={onwine && shownKey === keyOf(w)}
+				onpointerenter={(e) => e.pointerType === 'mouse' && appSettings.map_follow === 'hover' && onwine?.(w)}
+				onclick={(e) => !(e.target as HTMLElement).closest('a, button, input, select, label') && onwine?.(w)}
+			>
 				<div class="name">
 					<ColorMark color={w.color} />
 					<div>
@@ -311,5 +322,19 @@
 		li.with-labels .name {
 			grid-column: 1 / -1;
 		}
+	}
+	li.points {
+		margin-inline: -8px;
+		padding-inline: 8px;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: background 0.15s;
+	}
+	li.points:hover {
+		background: color-mix(in srgb, var(--accent) 5%, transparent);
+	}
+	li.shown,
+	li.shown:hover {
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
 	}
 </style>

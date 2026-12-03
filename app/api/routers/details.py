@@ -20,6 +20,7 @@ import geo
 import grapes
 import plugins
 import lieux_dits
+import crus
 import scores
 import style_tags
 import grape_about
@@ -71,6 +72,8 @@ def tastings(session, *filters):
             "wine_id": w.id, "producer_id": w.producer_id, "producer": w.producer.name, "cuvee": w.cuvee or "",
             "appellation": w.appellation.name if w.appellation else None, "vintage": vintage_label(w.vintage, w.disgorgement_date),
             "color": w.type, "score": scores.preferred_score(w.scores), "scores": scores.label(w.scores), **_region(w),
+            # its shapes on a page's map (a producer's: pointing at the line shows it)
+            "appellation_id": w.appellation_id, "vineyard_id": w.vineyard_id,
         })
     return out
 
@@ -132,7 +135,8 @@ def wine_catalog(session, wines):
                 fam["lists"].append(name)
         fam["vintages"].append({"id": w.id, "vintage": vintage_label(w.vintage, w.disgorgement_date), "bottles": bottles.get(w.id, 0),
                                 "tastings": tasted.get(w.id, 0), "score": scores.preferred_score(w.scores),
-                                "scores": scores.label(w.scores), "lists": on_lists.get(w.id, [])})
+                                "scores": scores.label(w.scores), "lists": on_lists.get(w.id, []),
+                                "vineyard_id": w.vineyard_id})
     for fam in families.values():
         fam["vintages"].sort(key=_vintage_sort_key, reverse=True)
         fam["labels"] = _catalog_labels(fam["vintages"], labels)
@@ -373,6 +377,7 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
         # Map side panel fields
         "id": v.id, "name": v.name, "region": v.region_obj.name if v.region_obj else None,
         "subregion": v.sub_region, "village": v.village,
+        "cru": crus.vineyard_level(v),  # 2 grand cru, 1 premier cru: the title's badge
         "bottles": _cellar_totals(lines)["bottles"],
         # Detail page
         "region_color": v.region_obj.color if v.region_obj else None,

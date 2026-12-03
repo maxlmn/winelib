@@ -42,9 +42,12 @@
 		counts?: Record<string, { bottles: number; tastings: number }> | null;
 		/** bound: loaded with nothing to draw (no boundary data): its "no data" line in place of the map */
 		nothing?: boolean;
+		/** a line of the page pointed at (a producer's bottle, tasting or wine): its vineyard, else its appellation,
+		 * zoomed to with its card; null: the page's own view again */
+		pointAt?: { vineyard: number | null; appellation: number | null } | null;
 	}
 
-	let { src, current = null, frame = null, height = 320, empty = 'No boundary data for this one.', fullUrl = null, lieuAction = null, draw = null, ondrawn, counts = null, nothing = $bindable(false) }: Props = $props();
+	let { src, current = null, frame = null, height = 320, empty = 'No boundary data for this one.', fullUrl = null, lieuAction = null, draw = null, ondrawn, counts = null, nothing = $bindable(false), pointAt = null }: Props = $props();
 
 	// Full size, always: the map fills the window behind the page, which becomes a column of cards over its left side
 	// (html.map-full in app.css). Not for a map with nothing to show (no boundary data): the page stays as it is, its
@@ -176,6 +179,24 @@
 		focus = null;
 		picked = null;
 		hidden = new Set();
+	});
+	// A line pointed at: its shape this map has (the vineyard, else the appellation), zoomed to with its card
+	$effect(() => {
+		const at = pointAt;
+		if (!shapes) return;
+		const has = (fc: MapCollection, id: number | null) => id != null && fc.features.some((f) => f.properties.id === id);
+		const target: Selection = !at
+			? null
+			: has(shapes.vineyards, at.vineyard)
+				? { kind: 'vineyard', id: at.vineyard! }
+				: has(shapes.appellations, at.appellation)
+					? { kind: 'appellation', id: at.appellation! }
+					: null;
+		untrack(() => {
+			picked = null;
+			focus = target;
+			focusCard = !!target;
+		});
 	});
 	function pick(p: MapProps | null) {
 		picked = p ? { kind: p.kind, id: p.id } : null;

@@ -15,6 +15,12 @@
 - A small badge beside a cru's name on the map's cards and a lieu-dit vineyard's page: gold "GC" for a grand cru,
   silver "1er" for a premier cru, dashed when the lieu-dit is only partly in it.
 - Home: the map's focused vineyard (else appellation) keeps its card open, with the link to its page.
+- A vineyard's page shows its cru badge beside its title. Where the badge and the village already say them, a cru's
+  name drops its village and rank: "Aux Fourneaux 1er" on the map's card, "Volnay - Les Caillerets (1er)" in the
+  vineyard search, "40% in Aux Fourneaux" on a lieu-dit (the page's title keeps INAO's full name). A lieu-dit taken
+  as a vineyard has its cru too (its map shade, its badge).
+- A producer's page: a bottle, tasting or wine pointed at (hovered, or clicked) shows on its map, as on the home
+  page: its vineyard, else its appellation, zoomed to with its card, the line marked.
 
 ## v0.9.3
 

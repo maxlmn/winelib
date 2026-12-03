@@ -49,6 +49,9 @@ export interface Tasting extends RegionInfo {
 	format: string | null;
 	price_base: number;
 	wine_id: number;
+	/** its shapes (a producer's page: its map shows them) */
+	appellation_id?: number | null;
+	vineyard_id?: number | null;
 	producer_id: number;
 	producer: string;
 	cuvee: string;
@@ -71,6 +74,8 @@ export interface Visit {
 export interface VintageRef {
 	id: number;
 	vintage: string;
+	/** its vineyard (a producer's page: its map shows it) */
+	vineyard_id?: number | null;
 	bottles: number;
 	tastings: number;
 	/** the preferred critic\'s score (Settings): sorting */
@@ -95,6 +100,9 @@ export interface CatalogEntry {
 	/** its uploaded labels, newest vintage first: one per different image, with the vintages that have it */
 	labels?: { url: string; vintages: string[] }[];
 }
+
+/** A cuvée's key in a catalog (its line, the one shown on a producer's map) */
+export const catalogKey = (w: CatalogEntry) => `${w.producer_id}|${w.cuvee}|${w.appellation?.id}|${w.varietal}`;
 
 export interface ProducerDetail extends RegionInfo {
 	id: number;
@@ -286,6 +294,8 @@ export interface VineyardDetail extends RegionInfo {
 	drawn: boolean;
 	/** a lieu-dit from the cadastre: its name there, village, the appellations its land is eligible for (most
 	 * specific first), the share of it in AOC vines */
+	/** 2 grand cru, 1 premier cru, 0 otherwise: the title's badge */
+	cru?: number;
 	lieu_dit?: (LieuCru & { name: string; village: string | null; aocs: string[]; vines: number | null }) | null;
 	appellations: Ref[];
 	stats: CellarTotals & { tastings: number };

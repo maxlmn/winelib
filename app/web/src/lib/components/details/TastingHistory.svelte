@@ -24,9 +24,13 @@
 		empty?: string;
 		/** the wines' labels (a producer's page): each wine's, small, opening larger */
 		labels?: Record<number, { url: string; from_vintage: string | null }>;
+		/** a wine pointed at (hovered, per Settings' map follow, or clicked): shown on the page's map */
+		onwine?: (t: Tasting) => void;
+		/** the tasting shown on the map: marked */
+		shown?: number | null;
 	}
 
-	let { tastings, regionColors, place = null, visits = [], empty = 'No tastings recorded yet.', labels = {} }: Props = $props();
+	let { tastings, regionColors, place = null, visits = [], empty = 'No tastings recorded yet.', labels = {}, onwine, shown = null }: Props = $props();
 
 	const PAGE = 40;
 	let limit = $state(PAGE);
@@ -104,7 +108,14 @@
 						{#if d.visit.notes}<div class="evening-note"><NoteFold md={d.visit.notes} /></div>{/if}
 					{/if}
 					{#each d.wines as t (t.id)}
-						<div class="wine">
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<div
+							class="wine"
+							class:points={!!onwine}
+							class:shown={onwine && shown === t.id}
+							onpointerenter={(e) => e.pointerType === 'mouse' && appSettings.map_follow === 'hover' && onwine?.(t)}
+							onclick={(e) => !(e.target as HTMLElement).closest('a, button, input, select') && onwine?.(t)}
+						>
 							<span class="end">
 								<BottleEnd
 									region={regionColor(t.region)}
@@ -367,5 +378,19 @@
 			grid-column: 1 / -1;
 			grid-row: 3;
 		}
+	}
+	.points {
+		margin-inline: -8px;
+		padding-inline: 8px;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: background 0.15s;
+	}
+	.points:hover {
+		background: color-mix(in srgb, var(--accent) 5%, transparent);
+	}
+	.shown,
+	.shown:hover {
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
 	}
 </style>

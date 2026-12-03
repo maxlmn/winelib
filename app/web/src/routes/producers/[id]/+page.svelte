@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { shapesUrl } from '#lib/api/details.ts';
+	import { catalogKey, shapesUrl, type CatalogEntry, type Tasting } from '#lib/api/details.ts';
+	import type { Bottle } from '#lib/types.ts';
 	import CellarSection from '#lib/components/details/CellarSection.svelte';
 	import DetailHeader from '#lib/components/details/DetailHeader.svelte';
 	import ListsPanel from '#lib/components/details/ListsPanel.svelte';
@@ -27,6 +28,26 @@
 		])
 	);
 	let mapEmpty = $state(false);
+
+	// A bottle, tasting or wine pointed at (hovered a moment, per Settings' map follow, or clicked), as on the home
+	// page: its vineyard, else its appellation, zoomed to on the map with its card; the line marked
+	type Pointed = { key: string; vineyard: number | null; appellation: number | null };
+	let pointed = $state<Pointed | null>(null);
+	let pointTimer: ReturnType<typeof setTimeout> | undefined;
+	function point(p: Pointed) {
+		clearTimeout(pointTimer);
+		// a moment's pause: a pointer crossing the list doesn't send the map flying from shape to shape
+		pointTimer = setTimeout(() => (pointed = p), 180);
+	}
+	const pointBottle = (b: Bottle) => point({ key: `b${b.bottle_id}`, vineyard: b.vineyard_id ?? null, appellation: b.appellation_id ?? null });
+	const pointTasting = (t: Tasting) => point({ key: `t${t.id}`, vineyard: t.vineyard_id ?? null, appellation: t.appellation_id ?? null });
+	const pointWine = (w: CatalogEntry) =>
+		point({ key: `w${catalogKey(w)}`, vineyard: w.vintages.find((v) => v.vineyard_id)?.vineyard_id ?? null, appellation: w.appellation?.id ?? null });
+	const shownKey = (prefix: string) => (pointed?.key.startsWith(prefix) ? pointed.key.slice(1) : null);
+	$effect(() => {
+		void p.id;
+		pointed = null; // another producer: its own view
+	});
 	const vineyards = $derived(p.vineyards.toSorted((a, b) => a.name.localeCompare(b.name)));
 </script>
 
@@ -89,7 +110,7 @@
 		<!-- full size, the map is out behind the page (portal): its card, left with its title, hidden -->
 		<section class="card map-card" class:away={!mapEmpty}>
 			<h2>Where the wines come from</h2>
-			<DetailMap src={shapesUrl('producers', p.id)} height={340} empty="No boundary data for these appellations." counts={mapCounts} bind:nothing={mapEmpty} />
+			<DetailMap src={shapesUrl('producers', p.id)} height={340} empty="No boundary data for these appellations." counts={mapCounts} bind:nothing={mapEmpty} pointAt={pointed} />
 			{#if mapEmpty && vineyards.length}
 				<ul class="vines">
 					{#each vineyards as v (v.id)}
@@ -116,14 +137,14 @@
 	>
 		{#snippet children(tab)}
 			{#if tab === 'cellar'}
-				<CellarSection bottles={p.cellar} labels={p.labels} regionColors={data.regionColors} empty="No bottles from this producer currently in stock." />
+				<CellarSection bottles={p.cellar} labels={p.labels} regionColors={data.regionColors} onwine={pointBottle} shown={shownKey('b') ? Number(shownKey('b')) : null} empty="No bottles from this producer currently in stock." />
 				{#if p.cellar.length}
 					<a class="more" href={links.cellar({ producer: p.name })}>Open in the cellar →</a>
 				{/if}
 			{:else if tab === 'history'}
-				<TastingHistory tastings={p.tastings} labels={p.labels} regionColors={data.regionColors} empty="No tasting notes recorded for this producer yet." />
+				<TastingHistory tastings={p.tastings} labels={p.labels} regionColors={data.regionColors} onwine={pointTasting} shown={shownKey('t') ? Number(shownKey('t')) : null} empty="No tasting notes recorded for this producer yet." />
 			{:else}
-				<WineCatalog wines={p.wines} />
+				<WineCatalog wines={p.wines} onwine={pointWine} shown={shownKey('w')} />
 			{/if}
 		{/snippet}
 	</Tabs>

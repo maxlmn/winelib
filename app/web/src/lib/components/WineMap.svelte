@@ -27,7 +27,7 @@
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import type { Extent } from '#lib/geo.ts';
 	import { createMap, setBasemap } from '#lib/basemap.ts';
-	import { cruShade, darken, lieuCru, lieuPartial, type LieuCru } from '#lib/cru.ts';
+	import { cruShade, darken, lieuCru, lieuPartial, shortName, type LieuCru } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
 	import { accentColor, theme } from '#lib/theme.svelte.ts';
 	import { contourRev, contours } from '#lib/contours.svelte.ts';
@@ -561,7 +561,7 @@
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={isPinned}>
 			{#if isPinned}<button class="close" onclick={() => onselect(null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">{card.kind}</div>
-			<b>{card.name}</b><CruPin cru={card.cru} />
+			<b title={card.name}>{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} />
 			{#if card.village || card.subregion}
 				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
 			{/if}
