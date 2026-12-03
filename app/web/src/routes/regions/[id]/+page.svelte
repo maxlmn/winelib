@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CruPin from '#lib/components/CruPin.svelte';
 	import ActionMenu from '#lib/components/ActionMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { shapesUrl } from '#lib/api/details.ts';
@@ -145,7 +146,7 @@
 							<ul class="cols">
 								{#each apps as a (a.id)}
 									<li>
-										<a href={links.appellation(a.id)}>{a.name}</a>
+										<a href={links.appellation(a.id)}>{a.name}</a><CruPin cru={a.cru} />
 										{#if a.type}<span class="muted type">{a.type}</span>{/if}
 										{@render badges(a)}
 									</li>

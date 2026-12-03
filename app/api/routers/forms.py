@@ -637,6 +637,26 @@ def set_lieu_dit(wine_id: int, data: LieuDitIn, session: Session = Depends(get_s
     return {"vineyard_id": v.id, "name": v.name, "wines": len(wines)}
 
 
+class VineyardPick(BaseModel):
+    vineyard_id: int
+
+
+@router.post("/api/wines/{wine_id}/vineyard")
+def set_wine_vineyard(wine_id: int, data: VineyardPick, session: Session = Depends(get_session)):
+    """One of your vineyards (an INAO climat, a lieu-dit made one before...) as this wine's vineyard, and its cuvée's
+    other vintages' with no vineyard (or the same one as this wine): the wine page's "Change its vineyard"."""
+    w = _get(session, Wine, wine_id, "Wine")
+    v = _get(session, Vineyard, data.vineyard_id, "Vineyard")
+    before = w.vineyard_id
+    vintages = (session.query(Wine).filter(Wine.producer_id == w.producer_id, same_cuvee(w.cuvee),
+                                           Wine.appellation_id == w.appellation_id).all())
+    wines = [x for x in vintages if x.id == w.id or x.vineyard_id is None or (before and x.vineyard_id == before)]
+    for x in wines:
+        x.vineyard_id = v.id
+    session.commit()
+    return {"vineyard_id": v.id, "name": v.name, "wines": len(wines)}
+
+
 @router.post("/api/vineyards/{vineyard_id}/lieu-dit")
 def set_vineyard_lieu_dit(vineyard_id: int, data: LieuDitIn, session: Session = Depends(get_session)):
     """The cadastre's lieu-dit as this vineyard's outline (its wines keep it as their vineyard); an outline drawn

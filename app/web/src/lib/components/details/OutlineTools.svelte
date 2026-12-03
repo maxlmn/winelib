@@ -242,6 +242,25 @@
 		else close(true, spec.wine !== undefined ? body.vineyard_id : undefined);
 	}
 
+	// Or one of your vineyards (an INAO climat, a lieu-dit made one before...), for a wine: it becomes its vineyard,
+	// on its other vintages too, as a lieu-dit does; the search says what each is ("1er · INAO climat", "lieu-dit")
+	type Mine = { id: number; name: string };
+	const findMine = async (q: string) => (await lookup<Mine>('vineyards', { q })).filter((v) => v.id > 0);
+	async function useMine(v: Mine) {
+		if (spec.wine === undefined) return;
+		busy = true;
+		message = '';
+		const res = await fetch(`/api/wines/${spec.wine}/vineyard`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ vineyard_id: v.id })
+		});
+		busy = false;
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) message = typeof body.detail === 'string' ? body.detail : `Error ${res.status}`;
+		else close(true, body.vineyard_id);
+	}
+
 	async function remove() {
 		if (!(await ask(`Remove your outline for ${spec.name}?${reply?.official ? ' The official one is drawn again.' : ''}`, { confirmLabel: 'Remove', danger: true }))) return;
 		busy = true;
@@ -257,6 +276,13 @@
 		<b>{spec.wine !== undefined ? (reply?.wine?.vineyard ? 'Change its vineyard' : 'New vineyard') : `Outline · ${spec.name}`}</b>
 		<span class="muted small">{shapes ? `${shapes} shape${shapes > 1 ? 's' : ''}` : 'nothing drawn yet'}</span>
 	</div>
+	{#if spec.wine !== undefined}
+		<div class="lieu">
+			<Combobox id="mine-search" value={null} search={findMine} placeholder="Find one of your vineyards…"
+				onchange={(_, item) => item && useMine(item)} />
+			<span class="muted small">an INAO climat, a lieu-dit you have…: it becomes this wine's vineyard at once</span>
+		</div>
+	{/if}
 	{#if spec.kind === 'vineyards'}
 		<div class="lieu">
 			<Combobox id="lieu-search" value={null} search={(q) => lookup<Lieu>('lieux-dits', { q })} hint={lieuHint}

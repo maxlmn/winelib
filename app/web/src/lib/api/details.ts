@@ -255,6 +255,8 @@ export interface PlaceDetail {
 export interface AppellationDetail extends RegionInfo {
 	id: number;
 	name: string;
+	/** 2 grand cru, 1 premier cru, 0 otherwise: the title's badge */
+	cru?: number;
 	subregion: string | null;
 	type: string | null;
 	category: string | null;
@@ -314,7 +316,7 @@ export interface RegionDetail {
 	country: string | null;
 	color: string | null;
 	stats: CellarTotals & { tastings: number; producers: number; appellations: number; vineyards: number };
-	appellations: (Ref & { subregion: string | null; type: string | null; bottles: number; tastings: number })[];
+	appellations: (Ref & { subregion: string | null; type: string | null; cru?: number; bottles: number; tastings: number })[];
 	producers: (Ref & { subregion: string | null; village: string | null; wines: number; bottles: number; tastings: number })[];
 	cellar: Bottle[];
 	tastings: Tasting[];

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Appellations carry the grand / premier cru badge too: beside an appellation page's title, in a region's list of
+  appellations, the map page's list and panel, and a detail map's legend.
+- A wine's "Change its vineyard" finds your vineyards too (an INAO climat, a lieu-dit made one before), tagged with
+  what each is, not only the cadastre's lieux-dits: picked, it becomes the wine's vineyard at once, on its other
+  vintages too (`POST /api/wines/{id}/vineyard`).
 - What a vineyard's outline is, said where several share a name: the vineyard search tags each ("Santenay -
   Beaurepaire (80% 1er · lieu-dit)", "(1er · INAO climat)", "(Weinlagen)", "(drawn)"), and a vineyard's page says it
   under its title ("Vineyard · INAO climat").
