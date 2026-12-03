@@ -192,7 +192,7 @@
 	{/if}
 	{#if wine.vineyard}
 		<!-- its vineyard's lie of the land (nothing when it has no outline) -->
-		<ReliefSchema vineyardId={wine.vineyard.id} name={wine.vineyard.name} color={wine.region_color} />
+		<ReliefSchema vineyardId={wine.vineyard.id} color={wine.region_color} />
 		<GeologyCard vineyardId={wine.vineyard.id} />
 	{/if}
 	<WineStyle wineId={wine.id} tags={wine.tags ?? []} cuvee={wine.cuvee_tags ?? []} bind:editing={editingStyle} />
