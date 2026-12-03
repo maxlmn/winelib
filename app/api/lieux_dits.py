@@ -239,7 +239,8 @@ def warm():
     found = geo._lieux_dits()
     if found is not None:
         _fold(found)
-        _tree()  # and the lieux-dits a vineyard lies in: its map card answers at once
+        if _stored() is None:  # the lieux-dits a vineyard lies in, when the store doesn't say: its card answers at once
+            _tree()
 
 
 def search(q, limit=15):
@@ -301,11 +302,15 @@ def details(boundary):
 # --- The lieux-dits a vineyard lies in (its map card and page: the cadastre's facts for it) -----------------------
 
 IN_LIEU = 0.15  # a lieu-dit holding less of the vineyard than this isn't named (the lines don't quite agree)
+LIMIT = 3
+# The store's vineyard file says each one's lieux-dits itself once store_facts.py has run (build_shapes.py runs it):
+# this key in its schema metadata, a "lieux" column ([[lieu_dit store id, share], ...] as JSON)
+FACTS_KEY = b"winelib_vineyard_lieux"
 
 
 @lru_cache(maxsize=1)
 def _tree():
-    """(STRtree, shapes) over the store's lieux-dits, built once (a second or two for 155,000)"""
+    """(STRtree, shapes) over the store's lieux-dits, built once (a few seconds for 155,000)"""
     import numpy as np
     import shapely
     found = geo._lieux_dits()
@@ -315,42 +320,68 @@ def _tree():
     return shapely.STRtree(shapes), shapes
 
 
-def containing(session, boundary, limit=3):
+def shares(shape, tree, shapes, limit=LIMIT):
+    """[(lieu-dit position, share of shape)] holding IN_LIEU of it at least, the largest first"""
+    import shapely
+    if shape is None or not shape.area:
+        return []
+    near = tree.query(shape, predicate="intersects")
+    parts = shapely.area(shapely.intersection(shapes[near], shape)) / shape.area
+    ranked = sorted(((int(i), round(float(min(a, 1.0)), 2)) for i, a in zip(near, parts) if a >= IN_LIEU), key=lambda x: -x[1])
+    return ranked[:limit]
+
+
+@lru_cache(maxsize=1)
+def _stored():
+    """{vineyard store id: [(lieu_dit store id, share)]} as the store's vineyard file says (store_facts.py), else None"""
+    import pyarrow.parquet as pq
+    path = f"{geo.SHAPES_DIR}/vineyard.parquet"
+    try:
+        if FACTS_KEY not in (pq.read_schema(path).metadata or {}):
+            return None
+        t = pq.read_table(path, columns=["source_id", "lieux"]).to_pydict()
+    except (OSError, ValueError, KeyError):
+        return None
+    return {sid: [tuple(x) for x in json.loads(l)] for sid, l in zip(t["source_id"], t["lieux"]) if l and l != "[]"}
+
+
+def _entry(i, share):
+    ids, names, dets = geo._lieux_dits()[:3]
+    d = json.loads(dets[i]) if dets[i] else {}
+    return {"ref": f"lieu_dit:{ids[i]}", "name": cru_case(names[i]), "village": d.get("commune_name"),
+            "aocs": [a for a in (d.get("aocs") or "").split("; ") if a], "vines": d.get("vines"), "share": share,
+            **lieu_cru(ids[i])}
+
+
+def containing(session, boundary, limit=LIMIT):
     """The cadastre's lieux-dits a vineyard's outline lies in, the largest share first: [{"ref", "name", "village",
     "aocs", "vines", "share", cru...}], each holding IN_LIEU of it at least; [] for a lieu-dit (it is one), an outline
-    in no lieu-dit, or no store. A store outline's answer is kept (geo.reset forgets it); a drawn one's worked out."""
-    if not boundary or boundary.startswith("lieu_dit:"):
+    in no lieu-dit, or no store. A store vineyard's as the store says (store_facts.py), else worked out and kept
+    (geo.reset forgets it); a drawn outline's worked out."""
+    if not boundary or boundary.startswith("lieu_dit:") or geo._lieux_dits() is None:
         return []
     if boundary.startswith("custom:"):
-        return _containing(geo.outline(session, boundary), limit)
+        return _worked_out(geo.outline(session, boundary), limit)
+    stored = _stored() if boundary.startswith("vineyard:") else None
+    if stored is not None:
+        pos = geo._lieu_pos()
+        return [_entry(pos[sid], share) for sid, share in stored.get(boundary.split(":", 1)[1], [])[:limit] if sid in pos]
     return _store_containing(boundary, limit)
 
 
 @lru_cache(maxsize=4096)
 def _store_containing(boundary, limit):
-    return _containing(geo.outline(None, boundary), limit)
+    return _worked_out(geo.outline(None, boundary), limit)
 
 
-def _containing(shape, limit):
-    import shapely
+def _worked_out(shape, limit):
     t = _tree()
-    if shape is None or t is None or not shape.area:
+    if t is None:
         return []
-    tree, shapes = t
-    ids, names, dets = geo._lieux_dits()[:3]
-    near = tree.query(shape, predicate="intersects")
-    shares = shapely.area(shapely.intersection(shapes[near], shape)) / shape.area
-    out = []
-    for i, share in sorted(zip(near, shares), key=lambda x: -x[1]):
-        if share < IN_LIEU or len(out) >= limit:
-            break
-        d = json.loads(dets[i]) if dets[i] else {}
-        out.append({"ref": f"lieu_dit:{ids[i]}", "name": cru_case(names[i]), "village": d.get("commune_name"),
-                    "aocs": [a for a in (d.get("aocs") or "").split("; ") if a], "vines": d.get("vines"),
-                    "share": round(float(min(share, 1.0)), 2), **lieu_cru(ids[i])})
-    return out
+    return [_entry(i, share) for i, share in shares(shape, *t, limit)]
 
 
 def reset():
     _tree.cache_clear()
+    _stored.cache_clear()
     _store_containing.cache_clear()

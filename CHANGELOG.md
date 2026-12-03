@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The shape store says its lieux-dits' crus and its vineyards' lieux-dits itself (`store_facts.py`, run by the store
+  build; the map pack ships them): the app reads them in a second at start instead of working them out (about 11 s
+  and a large index in memory). A store without them still works, the app working them out as before.
 - The cellar's, Tasting Notes' and Lists' totals are small cards under the title again (a label, the figure, the
   line under it: "of" the whole when filtered, the local cost, the gain), the same three pages alike.
 - The cellar's currency is a small dropdown beside its title, instead of a row of buttons.
