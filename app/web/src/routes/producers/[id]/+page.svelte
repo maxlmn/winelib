@@ -76,7 +76,7 @@
 		kind={['Producer', p.type].filter(Boolean).join(' · ')}
 		icon="person"
 		title={p.name}
-		trail={[p.region, p.subregion, p.village]}
+		trail={[p.region, p.subregion, p.village && { label: p.village, place: 'village' }]}
 		regionColor={p.region_color}
 		regionHref={p.region ? links.region(p.region) : null}
 		{actions}

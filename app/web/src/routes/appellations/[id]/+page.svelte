@@ -53,7 +53,7 @@
 	{/key}
 {/snippet}
 
-{#snippet title()}{a.name}<CruPin cru={a.cru} big />{/snippet}
+{#snippet title()}{a.name}<CruPin cru={a.cru} big name={a.name} />{/snippet}
 
 {#key a.id}
 	<DetailHeader

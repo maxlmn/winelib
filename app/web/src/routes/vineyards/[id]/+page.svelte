@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { lieuCru, lieuShare } from '#lib/cru.ts';
+	import { lieuCru, lieuShare, shortName } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
 	import { ask } from '#lib/ask.svelte.ts';
 	import ActionMenu from '#lib/components/ActionMenu.svelte';
@@ -25,9 +25,9 @@
 	const where = $derived([
 		v.region,
 		v.subregion,
-		v.village,
-		...v.appellations.map((a) => ({ label: a.name, href: links.appellation(a.id), title: 'Its appellation' })),
-		...(!v.lieu_dit && v.lieux?.length ? [{ label: `lieu-dit ${v.lieux.map(lieuShare).join(' · ')}`, href: null, title: 'The cadastre’s lieux-dits it lies in' }] : [])
+		v.village && { label: v.village, place: 'village' as const },
+		...v.appellations.map((a) => ({ label: a.name, href: links.appellation(a.id), title: 'Its appellation', place: 'appellation' as const, cru: a.cru })),
+		...(!v.lieu_dit && v.lieux?.length ? [{ label: v.lieux.map(lieuShare).join(' · '), title: 'The cadastre’s lieux-dits it lies in', place: 'lieu' as const }] : [])
 	]);
 	const nWines = $derived(v.wines.reduce((n, w) => n + w.vintages.length, 0));
 
@@ -77,7 +77,7 @@
 	{/key}
 {/snippet}
 
-{#snippet title()}{v.name}<CruPin cru={v.cru} big />{/snippet}
+{#snippet title()}<span title={v.name}>{v.cru ? shortName(v.name) : v.name}</span><CruPin cru={v.cru} big />{/snippet}
 
 {#key v.id}
 	<DetailHeader kind={['Vineyard', v.source ?? (v.lieu_dit ? 'lieu-dit' : null)].filter(Boolean).join(' · ')} {title} trail={where} regionColor={v.region_color} regionHref={v.region ? links.region(v.region) : null} {actions} aside={map}>

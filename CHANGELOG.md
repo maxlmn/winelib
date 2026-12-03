@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A place's kind told by its type, on pages and on the map alike: regions in small caps, appellations in semibold, lieux-dits in italics (as IGN's maps print them), villages plain.
+- A wine's trail goes down to its vineyard: region › village › appellation › vineyard. Crus: the 1er/GC badge or the words, never both: a cru vineyard is named without its rank ("Beaurepaire 1er"), an appellation that says it ("Santenay Premier Cru") gets no badge.
 - A vineyard's page says where it lies under its title: region › village › appellation › the cadastre's lieu-dit it's
   in ("Bourgogne › Santenay › Santenay Premier Cru › lieu-dit Beaurepaire"); a climat with no wine yet finds its
   appellation by its name.

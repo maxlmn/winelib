@@ -164,8 +164,8 @@ export interface WineDetail extends RegionInfo {
 	vintage: string;
 	disgorgement_date: string | null;
 	color: string | null;
-	appellation: Ref | null;
-	vineyard: (Ref & { label: string }) | null;
+	appellation: (Ref & { cru?: number | null }) | null;
+	vineyard: (Ref & { label: string; village?: string | null; cru?: number | null }) | null;
 	varietal: string | null;
 	blend: string | null;
 	/** the outline on its drawn label (WineLabel): its appellation's, else its region's, an SVG path in 100x100 */
@@ -303,7 +303,7 @@ export interface VineyardDetail extends RegionInfo {
 	/** the cadastre's lieux-dits its outline lies in (not a lieu-dit itself), the largest share first */
 	lieux?: LieuIn[];
 	lieu_dit?: (LieuCru & { name: string; village: string | null; aocs: string[]; vines: number | null }) | null;
-	appellations: Ref[];
+	appellations: (Ref & { cru?: number | null })[];
 	stats: CellarTotals & { tastings: number };
 	wines: CatalogEntry[];
 	cellar: Bottle[];

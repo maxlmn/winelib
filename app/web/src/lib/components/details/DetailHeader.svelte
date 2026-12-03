@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import CruPin from '#lib/components/CruPin.svelte';
 	import type { IconName } from '#lib/components/Icon.svelte';
 
 	interface Props {
@@ -11,8 +12,9 @@
 		/** before `kind`: person for a producer, globe for a region... */
 		icon?: IconName;
 		title: Snippet | string;
-		/** region > sub-region > village, the region drawn in its color; an item may be a link ({ label, href }) */
-		trail?: (string | { label: string; href: string | null; title?: string } | null | undefined)[];
+		/** region > sub-region > village, the region drawn in its color; an item may be a link ({ label, href }) and say
+		 *  what kind of place it is (`place`: its type, app.css's .place-*) and its cru (`cru`: its badge) */
+		trail?: (string | Part | null | undefined)[];
 		regionColor?: string | null;
 		/** makes the trail's first item (the region) a link to its page */
 		regionHref?: string | null;
@@ -28,14 +30,15 @@
 		under?: Snippet;
 	}
 
+	type Part = { label: string; href?: string | null; title?: string; place?: 'region' | 'appellation' | 'village' | 'lieu' | 'vineyard'; cru?: number | null };
 	let { kind, icon, title, trail = [], regionColor, regionHref = null, actions, aside, children, below, footer, under }: Props = $props();
 
 	// The first item is the region when the page has one (regionColor / regionHref): named with its country
 	const parts = $derived(
 		trail
-			.map((x) => (typeof x === 'string' ? { label: x, href: null, title: undefined } : x))
-			.filter((x): x is { label: string; href: string | null; title?: string } => !!x && !!x.label?.trim())
-			.map((p, i) => (i === 0 && (regionColor !== undefined || regionHref) ? { ...p, label: regionLabel(p.label) } : p))
+			.map((x): Part | null | undefined => (typeof x === 'string' ? { label: x } : x))
+			.filter((x): x is Part => !!x && !!x.label?.trim())
+			.map((p, i) => (i === 0 && (regionColor !== undefined || regionHref) ? { ...p, label: regionLabel(p.label), place: 'region' as const } : p))
 	);
 </script>
 
@@ -47,7 +50,7 @@
 			{#if parts.length}
 				<div class="trail">
 					{#each parts as p, i}
-						{#if i}<span class="sep">›</span>{/if}{#if i === 0 && regionHref}<a class="region-link" class:region={!!regionColor} href={regionHref}>{p.label}</a>{:else if p.href}<a class="trail-link" href={p.href} title={p.title}>{p.label}</a>{:else}<span class:region={i === 0 && regionColor}>{p.label}</span>{/if}
+						{#if i}<span class="sep">›</span>{/if}<span class="part">{#if i === 0 && regionHref}<a class="region-link place-region" class:region={!!regionColor} href={regionHref}>{p.label}</a>{:else if p.href}<a class="trail-link {p.place ? `place-${p.place}` : ''}" href={p.href} title={p.title}>{p.label}</a>{:else}<span class:region={i === 0 && regionColor} class={p.place ? `place-${p.place}` : ''} title={p.title}>{p.label}</span>{/if}<CruPin cru={p.cru} name={p.label} /></span>
 					{/each}
 				</div>
 			{/if}
@@ -118,6 +121,11 @@
 	}
 	.sep {
 		opacity: 0.6;
+	}
+	.part {
+		display: inline-flex;
+		align-items: center;
+		min-width: 0;
 	}
 	.body {
 		margin-top: 16px;
