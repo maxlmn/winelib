@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { lieuCru, lieuPartial, lieuShare } from '#lib/cru.ts';
+	import { lieuCru, lieuShare } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
 	import { ask } from '#lib/ask.svelte.ts';
 	import ActionMenu from '#lib/components/ActionMenu.svelte';
@@ -78,7 +78,7 @@
 					<span class="muted">Lieu-dit</span> {v.lieu_dit.name}{v.lieu_dit.village ? `, ${v.lieu_dit.village}` : ''}
 					{#if v.lieu_dit.vines}<span class="muted"> · {Math.round(v.lieu_dit.vines * 100)}% in AOC vines</span>{/if}
 				</div>
-				{#if lieuCru(v.lieu_dit)}<div>{lieuCru(v.lieu_dit)}<CruPin cru={v.lieu_dit.cru} partial={lieuPartial(v.lieu_dit)} /></div>{/if}
+				{#if lieuCru(v.lieu_dit)}<div>{lieuCru(v.lieu_dit)}<CruPin cru={v.lieu_dit.cru} /></div>{/if}
 				{#if v.lieu_dit.aocs.length}<div><span class="muted">Its land is eligible for</span> {v.lieu_dit.aocs.join(' · ')}</div>{/if}
 				<div class="muted note">Outline from the cadastre (Etalab, DGFiP), the appellations from INAO's delimitation: informational, not legally binding.</div>
 			</div>

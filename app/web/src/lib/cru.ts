@@ -61,9 +61,6 @@ export type LieuCru = { cru?: 1 | 2 | null; cru_name?: string | null; cru_share?
 /** "In Les Caillerets", "In Chambertin", "90% in Les Vergelesses" (the cru's badge beside it says the rank); null
  * for none. The share up to the next 5% (the cadastre's and INAO's lines don't quite agree: a
  * lieu-dit wholly inside measures 97-99%, which is 100%: no figure) */
-/** Whether a lieu-dit is only partly in its cru (the share, up to the next 5%, under 100%) */
-export const lieuPartial = (l: LieuCru) => !!l.cru && Math.ceil(Math.round((l.cru_share ?? 1) * 100) / 5) * 5 < 100;
-
 export function lieuCru(l: LieuCru): string | null {
 	if (!l.cru || !l.cru_name) return null;
 	const name = shortName(l.cru_name);

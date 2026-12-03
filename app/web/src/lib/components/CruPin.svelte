@@ -1,11 +1,10 @@
 <script lang="ts">
-	/** A small badge for a cru: gold "GC" for a grand cru, silver "1er" for a premier cru; `partial`: only outlined (a
-	 * lieu-dit only partly in it) */
-	let { cru, partial = false, big = false }: { cru: number | null | undefined; partial?: boolean; big?: boolean } = $props();
+	/** A small badge for a cru: gold "GC" for a grand cru, silver "1er" for a premier cru; `big` beside a page's title */
+	let { cru, big = false }: { cru: number | null | undefined; big?: boolean } = $props();
 </script>
 
 {#if cru === 1 || cru === 2}
-	<span class="pin" class:gc={cru === 2} class:partial class:big title="{partial ? 'Partly ' : ''}{cru === 2 ? 'Grand Cru' : 'Premier Cru'}"
+	<span class="pin" class:gc={cru === 2} class:big title="{cru === 2 ? 'Grand Cru' : 'Premier Cru'}"
 		>{cru === 2 ? 'GC' : '1er'}</span
 	>
 {/if}
@@ -38,13 +37,5 @@
 		color: #4a3a06;
 		background: var(--gold, #d4af37);
 		border-color: var(--gold, #d4af37);
-	}
-	.pin.partial {
-		background: transparent;
-		color: var(--muted);
-		border-style: dashed;
-	}
-	.pin.gc.partial {
-		color: var(--gold-text, #8f6f0c);
 	}
 </style>

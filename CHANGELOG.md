@@ -26,6 +26,8 @@
   page: its vineyard, else its appellation, zoomed to with its card, the line marked.
 - Maps: a clicked card (a shape's, a lieu-dit's, a region's) stays while the pointer crosses other shapes on its way
   to the card's link; hovering shows another's only while none is clicked. A clicked lieu-dit's outline turns solid.
+- A clicked lieu-dit's solid outline shows on the plain map too (in the lieux-dits' colour), over the vineyards. A
+  lieu-dit's cru badge sits on the cru's name ("80% in Beaurepaire 1er"), never dashed.
 - A vineyard's map card and page say the cadastre lieux-dits it lies in ("Lieu-dit En l'Ormeau 55% · Les Mitans 50%"),
   with the main one's eligible appellations and share in AOC vines.
 - Reference data: the "<Village> Premier Cru" vineyards that repeated their appellation are gone, the appellations
