@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reference data: Chablis Premier Cru's 25 climats built from its cahier des charges (`chablis-pc`), linked for
+  Burgundy wines like INAO's climats; the map pack ships their outlines.
 - Appellations carry the grand / premier cru badge too: beside an appellation page's title, in a region's list of
   appellations, the map page's list and panel, and a detail map's legend.
 - A wine's "Change its vineyard" finds your vineyards too (an INAO climat, a lieu-dit made one before), tagged with
