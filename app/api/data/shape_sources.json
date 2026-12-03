@@ -174,12 +174,12 @@
       "files": ["vineyards/vineyards_premier_crus_inao.parquet"],
       "id": ["id", "vineyard_id"],
       "id_prefix": "file",
-      "file_regions": {"vineyards_premier_crus_inao": "inao-pc"},
+      "file_regions": {"vineyards_premier_crus_inao": "inao-pc", "vineyards_chablis_premier_cru": "chablis-pc"},
       "assume_crs": "EPSG:4326",
       "name_columns": ["name", "lage", "nom", "denom"],
       "kind": "vineyard",
       "link": {"table": "vineyards", "by": "vineyard_id", "region": true,
-               "region_aliases": {"bourgogne": ["inao-pc"], "burgundy": ["inao-pc"], "loire": ["inao-pc"]}}
+               "region_aliases": {"bourgogne": ["inao-pc", "chablis-pc"], "burgundy": ["inao-pc", "chablis-pc"], "loire": ["inao-pc"]}}
     },
     {
       "name": "lieu_dit",

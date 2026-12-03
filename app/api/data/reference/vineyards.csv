@@ -644,3 +644,28 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1679,1280,Vougeot Premier Cru Le Clos Blanc,8,,Vougeot,vineyard:inao-pc:1280
 1680,1281,Vougeot Premier Cru Les Crâs,8,,Vougeot,vineyard:inao-pc:1281
 1681,1282,Vougeot Premier Cru Les Petits Vougeots,8,,Vougeot,vineyard:inao-pc:1282
+1682,1,Chablis Premier Cru Côte de Savant,8,,Beine,vineyard:chablis-pc:1
+1683,2,Chablis Premier Cru Troesmes,8,,Beine,vineyard:chablis-pc:2
+1684,3,Chablis Premier Cru Berdiot,8,,Chablis,vineyard:chablis-pc:3
+1685,4,Chablis Premier Cru Côte de Léchet,8,,Chablis,vineyard:chablis-pc:4
+1686,5,Chablis Premier Cru L'Homme Mort,8,,Maligny,vineyard:chablis-pc:5
+1687,6,Chablis Premier Cru Côte de Cuisy,8,,Courgis,vineyard:chablis-pc:6
+1688,7,Chablis Premier Cru Côte des Prés-Girots,8,,Fleys,vineyard:chablis-pc:7
+1689,8,Chablis Premier Cru Morein,8,,Fleys,vineyard:chablis-pc:8
+1690,9,Chablis Premier Cru Chapelot,8,,Chablis,vineyard:chablis-pc:9
+1691,10,Chablis Premier Cru Côte de Bréchain,8,,Chablis,vineyard:chablis-pc:10
+1692,11,Chablis Premier Cru Pied d'Aloup,8,,Chablis,vineyard:chablis-pc:11
+1693,12,Chablis Premier Cru Montée de Tonnerre,8,,Chablis,vineyard:chablis-pc:12
+1694,13,Chablis Premier Cru Butteaux,8,,Chablis,vineyard:chablis-pc:13
+1695,14,Chablis Premier Cru Forêts,8,,Chablis,vineyard:chablis-pc:14
+1696,15,Chablis Premier Cru Montmains,8,,Chablis,vineyard:chablis-pc:15
+1697,16,Chablis Premier Cru Beugnons,8,,Chablis,vineyard:chablis-pc:16
+1698,17,Chablis Premier Cru Chatains,8,,Chablis,vineyard:chablis-pc:17
+1699,18,Chablis Premier Cru Les Épinottes,8,,Chablis,vineyard:chablis-pc:18
+1700,19,Chablis Premier Cru Les Lys,8,,Chablis,vineyard:chablis-pc:19
+1701,20,Chablis Premier Cru Roncières,8,,Chablis,vineyard:chablis-pc:20
+1702,21,Chablis Premier Cru Sécher,8,,Chablis,vineyard:chablis-pc:21
+1703,22,Chablis Premier Cru Vaillons,8,,Chablis,vineyard:chablis-pc:22
+1704,23,Chablis Premier Cru Vaux Ragons,8,,Beine,vineyard:chablis-pc:23
+1705,24,Chablis Premier Cru Vau de Vey,8,,Beine,vineyard:chablis-pc:24
+1706,25,Chablis Premier Cru Vau Ligneau,8,,Beine,vineyard:chablis-pc:25
