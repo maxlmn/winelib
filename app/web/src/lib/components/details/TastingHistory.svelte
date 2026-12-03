@@ -75,8 +75,8 @@
 			{@const photo = d.wines.find((w) => w.photo)?.photo ?? d.visit?.photo}
 			<!-- a column of labels at the right of the day's wines when one has a label (empty on the others) -->
 			{@const withLabels = appSettings.wine_labels !== 'off' && d.wines.some((w) => labels[w.wine_id])}
-			<!-- on a place's own page, the day's photo above its wines, centred (elsewhere beside them) -->
-			<li class="day" class:photo-first={!!place}>
+			<!-- the day's photo above its wines, centred, so the wines keep the row's width -->
+			<li class="day" class:photo-first={!!photo}>
 				<div class="when">
 					{#if d.date && d.wines.length}
 						<!-- the occasion in the journal: every wine of that day there -->
@@ -323,7 +323,7 @@
 	.more {
 		margin-top: 12px;
 	}
-	/* A place's page: the photo above the day's wines, centred in their column */
+	/* The photo above the day's wines, centred in their column */
 	.day.photo-first .when {
 		grid-row: 1 / span 2;
 	}
@@ -363,7 +363,7 @@
 			width: 100%;
 			max-height: 320px;
 		}
-		/* a place's page: when, then the photo, then the wines */
+		/* when, then the photo, then the wines */
 		.day.photo-first .when {
 			grid-row: 1;
 		}
