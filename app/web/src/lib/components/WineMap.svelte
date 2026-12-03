@@ -30,6 +30,7 @@
 	import { createMap, setBasemap } from '#lib/basemap.ts';
 	import { cruShade, darken, lieuCru, lieuShare, shortName, type LieuCru, type LieuIn } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { accentColor, theme } from '#lib/theme.svelte.ts';
 	import { contourRev, contours } from '#lib/contours.svelte.ts';
 	import { addContourLayers, contoursOf, paintContours, setContourData } from '#lib/mapContours.ts';
@@ -574,7 +575,7 @@
 			{#if lieuPinned}<button class="close" onclick={() => (pinnedLieu = null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">lieu-dit · cadastre</div>
 			<b class="place-lieu">{lieu.name}</b>
-			{#if lieu.village}<div class="muted">{lieu.village}</div>{/if}
+			{#if lieu.village}<div class="muted"><Icon name="village" size={12} /> {lieu.village}</div>{/if}
 			<!-- the cru's badge on the cru's name: "80% in Beaurepaire 1er" -->
 			{#if lieuCru(lieu)}<div class="cru">{lieuCru(lieu)}<CruPin cru={lieu.cru} /></div>{/if}
 			{#if lieu.aocs}<div class="aocs">{lieu.aocs.split('; ').slice(0, 3).join(' · ')}{lieu.aocs.split('; ').length > 3 ? ' …' : ''}</div>{/if}
@@ -588,7 +589,7 @@
 	{:else if card}
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={isPinned}>
 			{#if isPinned}<button class="close" onclick={() => onselect(null)} aria-label="Close">✕</button>{/if}
-			<div class="kind">{card.kind}</div>
+			<div class="kind">{#if card.kind === 'vineyard'}<Icon name="vineyard" size={11} /> {/if}{card.kind}</div>
 			<b title={card.name} class="place-{card.kind}">{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} name={card.kind === 'vineyard' ? undefined : card.name} />
 			{#if card.village || card.subregion}
 				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
