@@ -28,7 +28,7 @@
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import type { Extent } from '#lib/geo.ts';
 	import { createMap, setBasemap } from '#lib/basemap.ts';
-	import { cruShade, darken, lieuCru, lieuPartial, lieuShare, shortName, type LieuCru, type LieuIn } from '#lib/cru.ts';
+	import { cruShade, darken, lieuCru, lieuShare, shortName, type LieuCru, type LieuIn } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
 	import { accentColor, theme } from '#lib/theme.svelte.ts';
 	import { contourRev, contours } from '#lib/contours.svelte.ts';
@@ -256,7 +256,7 @@
 				// the clicked lieu-dit: its outline solid (a dash can't follow a feature's state: a layer of its own)
 				mm.addLayer({
 					id: 'lieux-picked', type: 'line', source: 'lieux', minzoom: LIEUX_ZOOM, filter: ['==', ['get', 'id'], ''],
-					paint: { 'line-color': '#f2e6c9', 'line-opacity': 0.95, 'line-width': 2 }
+					paint: { 'line-color': '#f2e6c9', 'line-opacity': 1, 'line-width': 2.4 }
 				});
 				mm.addLayer({
 					id: 'vines-fill', type: 'fill', source: 'vines',
@@ -492,6 +492,8 @@
 	$effect(() => {
 		if (!ready || !map?.getLayer('lieux-picked')) return;
 		map.setFilter('lieux-picked', ['==', ['get', 'id'], pinnedLieu?.id ?? '']);
+		// over the vineyards' fills (the lieux-dits' own lines are under them), under the names and the pin
+		if (pinnedLieu && map.getLayer('lieux-label')) map.moveLayer('lieux-picked', 'lieux-label');
 	});
 
 	// Selection highlight
@@ -539,6 +541,7 @@
 		const lieu = basemap === 'plain' && !theme.dark ? '#8f8389' : '#f2e6c9';
 		if (map.getLayer('lieux-line')) {
 			map.setPaintProperty('lieux-line', 'line-color', lieu);
+			map.setPaintProperty('lieux-picked', 'line-color', lieu);
 			map.setPaintProperty('lieux-fill', 'fill-color', lieu);
 			map.setPaintProperty('lieux-fill', 'fill-opacity', layers.lieu === 'fill' ? ['case', hover, 0.4, 0.2] : ['case', hover, 0.25, 0.01]);
 			const light = basemap === 'plain' && !theme.dark;
@@ -570,9 +573,10 @@
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={lieuPinned}>
 			{#if lieuPinned}<button class="close" onclick={() => (pinnedLieu = null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">lieu-dit · cadastre</div>
-			<b>{lieu.name}</b><CruPin cru={lieu.cru} partial={lieuPartial(lieu)} />
+			<b>{lieu.name}</b>
 			{#if lieu.village}<div class="muted">{lieu.village}</div>{/if}
-			{#if lieuCru(lieu)}<div class="cru">{lieuCru(lieu)}</div>{/if}
+			<!-- the cru's badge on the cru's name: "80% in Beaurepaire 1er" -->
+			{#if lieuCru(lieu)}<div class="cru">{lieuCru(lieu)}<CruPin cru={lieu.cru} /></div>{/if}
 			{#if lieu.aocs}<div class="aocs">{lieu.aocs.split('; ').slice(0, 3).join(' · ')}{lieu.aocs.split('; ').length > 3 ? ' …' : ''}</div>{/if}
 			{#if lieu.vines}<div class="muted num">{Math.round(lieu.vines * 100)}% in AOC vines</div>{/if}
 			{#if lieu.vineyard_id}<a class="go" href={links.vineyard(lieu.vineyard_id)} tabindex={lieuPinned ? 0 : -1}>Its page →</a>{/if}
@@ -591,7 +595,7 @@
 			{/if}
 			{#if cardLieux}
 				{@const facts = cardLieux.lieu_dit ?? cardLieux.lieux[0] ?? null}
-				{#if cardLieux.lieu_dit && lieuCru(cardLieux.lieu_dit)}<div class="cru">{lieuCru(cardLieux.lieu_dit)}</div>{/if}
+				{#if cardLieux.lieu_dit && lieuCru(cardLieux.lieu_dit)}<div class="cru">{lieuCru(cardLieux.lieu_dit)}<CruPin cru={cardLieux.lieu_dit.cru} /></div>{/if}
 				{#if !cardLieux.lieu_dit && cardLieux.lieux.length}<div class="aocs"><span class="muted">Lieu-dit</span> {cardLieux.lieux.map(lieuShare).join(' · ')}</div>{/if}
 				{#if facts?.aocs.length}<div class="aocs">{facts.aocs.slice(0, 3).join(' · ')}{facts.aocs.length > 3 ? ' …' : ''}</div>{/if}
 				{#if facts?.vines}<div class="muted num">{Math.round(facts.vines * 100)}% in AOC vines</div>{/if}
