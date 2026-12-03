@@ -110,3 +110,17 @@ def test_lieux_dits_inside_a_cru(tmp_path, monkeypatch):
         assert got["au-bord"] == got["en-champs"] == {}
     finally:
         crus.reset()
+
+
+def test_short_names():
+    """A cru's name without its village and rank where a badge says it: the map's card, the vineyard search"""
+    assert crus.short_name("Savigny-lès-Beaune Premier Cru Aux Fourneaux") == "Aux Fourneaux"
+    assert crus.short_name("Alsace grand cru Brand") == "Brand"
+    assert crus.short_name("Chablis Premier Cru") == "Chablis Premier Cru" and crus.short_name("Chambertin") == "Chambertin"
+
+
+def test_vineyard_label_says_the_rank_once(client):
+    from display import vineyard_label
+    v = Vineyard(name="Gevrey-Chambertin premier cru Clos Saint-Jacques", village="Gevrey-Chambertin", boundary="vineyard:inao-pc:4")
+    assert vineyard_label(v) == "Gevrey-Chambertin - Clos Saint-Jacques (1er)"
+    assert vineyard_label(Vineyard(name="En Champs", village="Gevrey-Chambertin", boundary="vineyard:bourgogne:3")) == "Gevrey-Chambertin - En Champs"

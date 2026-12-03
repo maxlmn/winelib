@@ -181,8 +181,26 @@ def lieu_cru(sid):
     return {"cru": found[0], "cru_name": found[1], "cru_share": found[2]} if found else {}
 
 
+# "Savigny-lès-Beaune Premier Cru Aux Fourneaux": what follows the rank, the climat's own name
+_AFTER_RANK = re.compile(r"\b(?:premier|grand|1er) cru\s+(\S.*)$", re.IGNORECASE)
+
+
+def short_name(name):
+    """A cru's name without its village and rank, where a badge and the village say them: "Aux Fourneaux" for
+    "Savigny-lès-Beaune Premier Cru Aux Fourneaux"; the name itself when nothing follows the rank ("Chablis Premier
+    Cru", "Chambertin")"""
+    m = _AFTER_RANK.search(name or "")
+    return m.group(1) if m else name
+
+
+RANK_TAG = {1: "1er", 2: "GC"}
+
+
 def vineyard_level(v):
     boundary = getattr(v, "boundary", None) or ""
+    if boundary.startswith("lieu_dit:"):  # a lieu-dit taken as the vineyard: wholly in a cru (lieu_cru), else none
+        c = lieu_cru(boundary.split(":", 1)[1])
+        return c["cru"] if c and c["cru_share"] >= LIEU_CRU else 0
     if boundary.startswith("champagne_cru:"):
         return _champagne_levels().get(boundary.split(":", 1)[1], 0)
     if not boundary.startswith("vineyard:"):

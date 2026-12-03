@@ -3,6 +3,7 @@ export interface Bottle {
 	wine_id: number;
 	producer_id: number;
 	appellation_id: number | null;
+	vineyard_id?: number | null;
 	location: string;
 	location_group: string;
 	/** counted in the local totals (Settings: locations without its keywords) */
