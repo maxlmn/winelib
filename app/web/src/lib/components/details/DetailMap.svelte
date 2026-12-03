@@ -2,6 +2,7 @@
 	import { relief, reliefButton, setRelief } from '#lib/relief.svelte.ts';
 	import ContourToggle from '#lib/components/ContourToggle.svelte';
 	import WineMap from '#lib/components/WineMap.svelte';
+	import CruPin from '#lib/components/CruPin.svelte';
 	import type { Basemap, Selection } from '#lib/components/WineMap.svelte';
 	import type { Shapes } from '#lib/api/details.ts';
 	import { bbox } from '#lib/geo.ts';
@@ -322,7 +323,7 @@
 					<span class="key" class:on={focused(k)} class:off={layers[k.kind] === 'off'} class:hidden={off}>
 						<button class="sw" class:vine={k.kind === 'vineyard'} style:--sw={colour} aria-pressed={!off}
 							title={off ? `Show ${k.name} on the map` : `Hide ${k.name} from the map`} onclick={() => toggleShown(k)}></button>
-						<button class="name" title={focused(k) ? 'Show all' : `Zoom to ${k.name}`} onclick={() => zoomTo(k)}>{k.name}</button>
+						<button class="name" title={focused(k) ? 'Show all' : `Zoom to ${k.name}`} onclick={() => zoomTo(k)}>{k.name}<CruPin cru={k.cru} /></button>
 						{#if c?.tastings}<span class="badge tasted num" title="{c.tastings} tasting{c.tastings > 1 ? 's' : ''}">✎ {c.tastings}</span>{/if}
 						{#if c?.bottles}<span class="badge num" title="{c.bottles} bottle{c.bottles > 1 ? 's' : ''} in the cellar">{c.bottles}</span>{/if}
 					</span>

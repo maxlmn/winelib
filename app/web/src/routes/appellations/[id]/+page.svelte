@@ -5,6 +5,7 @@
 	import type { Variety } from '#lib/api/details.ts';
 	import CellarSection from '#lib/components/details/CellarSection.svelte';
 	import DetailHeader from '#lib/components/details/DetailHeader.svelte';
+	import CruPin from '#lib/components/CruPin.svelte';
 	import DetailMap from '#lib/components/details/DetailMap.svelte';
 	import Facts from '#lib/components/details/Facts.svelte';
 	import VarietyChips from '#lib/components/details/VarietyChips.svelte';
@@ -52,11 +53,13 @@
 	{/key}
 {/snippet}
 
+{#snippet title()}{a.name}<CruPin cru={a.cru} big />{/snippet}
+
 {#key a.id}
 	<DetailHeader
 		kind={['Appellation', a.type].filter(Boolean).join(' · ')}
 		icon="map"
-		title={a.name}
+		{title}
 		trail={[a.region ?? 'Unknown', a.subregion]}
 		regionColor={a.region_color}
 		regionHref={a.region ? links.region(a.region) : null}

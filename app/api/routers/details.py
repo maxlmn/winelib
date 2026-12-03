@@ -349,6 +349,7 @@ def appellation_detail(appellation_id: int, session: Session = Depends(get_sessi
         # Map side panel fields
         "id": a.id, "name": a.name, "region": a.region_obj.name if a.region_obj else None,
         "subregion": a.subregion, "type": a.type, "category": a.category, "pdo_id": a.pdo_id,
+        "cru": crus.appellation_level(a),  # 2 grand cru, 1 premier cru: the title's badge
         "registration_date": iso(a.registration_date),
         "max_yield_hl": a.max_yield_hl, "max_yield_kg": a.max_yield_kg,
         "varieties": a.varieties_text, "details": a.details, "aliases": a.aliases,
@@ -425,7 +426,7 @@ def region_detail(key: str, session: Session = Depends(get_session)):
 
     apps = session.query(Appellation).filter(Appellation.region_id == r.id).all()
     appellations = sorted((
-        {"id": a.id, "name": a.name, "subregion": a.subregion, "type": a.type,
+        {"id": a.id, "name": a.name, "subregion": a.subregion, "type": a.type, "cru": crus.appellation_level(a),
          "bottles": app_stats.get(a.id, {}).get("bottles", 0), "tastings": app_stats.get(a.id, {}).get("tastings", 0)}
         for a in apps), key=lambda a: a["name"].lower())
 

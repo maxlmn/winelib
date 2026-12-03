@@ -223,3 +223,16 @@ def test_the_lieux_dits_a_vineyard_lies_in(monkeypatch):
     finally:
         ld._tree.cache_clear()
         ld._store_containing.cache_clear()
+
+
+def test_a_wine_takes_one_of_your_vineyards(client, monkeypatch):
+    """The wine page's "Change its vineyard": a vineyard you have, on the wine and its cuvée's other vintages"""
+    monkeypatch.setattr(geo, "_lieux_dits", fake_store)
+
+    def wine(q):
+        return next(x["id"] for x in client.get("/api/search", params={"q": q}).json()["results"] if x["kind"] == "wine")
+    vid = client.post(f"/api/wines/{wine('bonnes blanches 2020')}/lieu-dit", json={"lieu_dit": "49002:les-blanches"}).json()["vineyard_id"]
+    out = client.post(f"/api/wines/{wine('poyeux 2019')}/vineyard", json={"vineyard_id": vid}).json()
+    assert out["vineyard_id"] == vid and out["wines"] == 2  # both vintages of Les Poyeux
+    assert client.get(f"/api/wines/{wine('poyeux 2018')}").json()["vineyard"]["id"] == vid
+    assert client.post(f"/api/wines/{wine('poyeux 2019')}/vineyard", json={"vineyard_id": 999999}).status_code == 404

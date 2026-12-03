@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { relief, reliefButton, setRelief } from '#lib/relief.svelte.ts';
 	import VarietyChips from '#lib/components/details/VarietyChips.svelte';
+	import CruPin from '#lib/components/CruPin.svelte';
 	import type { Variety } from '#lib/api/details.ts';
 	import { setParams } from '#lib/url.ts';
 	import { messageOf, request } from '#lib/api/http.ts';
@@ -25,7 +26,7 @@
 	import { buildTree, decodePicks, encodePicks } from '#lib/vineyards.ts';
 	import type { VineyardRow } from '#lib/vineyards.ts';
 
-	type Detail = Record<string, string | number | null | object> & { grapes?: Variety[] };
+	type Detail = Record<string, string | number | null | object> & { grapes?: Variety[]; cru?: number };
 	/** A region's page: names and figures for the pickers, its outline and extent. No appellation or
 	 *  vineyard geometry: shapes come only for what's picked (see lib/api/mapShapes.ts) */
 	interface RegionIndex {
@@ -336,7 +337,7 @@
 					<button class="close" onclick={() => select(null)} aria-label="Close">✕</button>
 					<div class="kind">{selected.kind}</div>
 					{#if detail}
-						<h3>{detail.name}</h3>
+						<h3>{detail.name}<CruPin cru={detail.cru} /></h3>
 						<dl>
 							{#each [['Region', detail.region], ['Sub-region', detail.subregion], ['Village', detail.village], ['Type', detail.type], ['Category', detail.category], ['PDO', detail.pdo_id ? `${detail.pdo_id}${detail.registration_date ? ` (reg. ${detail.registration_date})` : ''}` : null], ['Max yield', fmtYield(detail)]] as [k, v]}
 								{#if v}<dt>{k}</dt><dd>{#if k === 'Region'}<a href={links.region(String(v))}><RegionName name={String(v)} /></a>{:else}{v}{/if}</dd>{/if}
@@ -407,7 +408,7 @@
 							<input type="checkbox" checked={pickedApps.has(p.id)} onchange={() => togglePickedApp(p.id)} aria-label={`Draw ${p.name}`} />
 							<button class="pick" onclick={() => focusAppellation(p)}>
 								<span class="sw" style:background={p.color}></span>
-								<span class="name">{p.name}</span>
+								<span class="name">{p.name}<CruPin cru={p.cru} /></span>
 								{@render badges(p)}
 							</button>
 						</div>
