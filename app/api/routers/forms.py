@@ -1140,7 +1140,7 @@ def lookup_vineyards(q: str = "", region_id: int | None = None, limit: int = Que
     if region_id:
         query = query.filter(Vineyard.region_id == region_id)
     rows = query.order_by(Vineyard.sub_region, Vineyard.village, Vineyard.name).all()
-    out = [{"id": v.id, "name": vineyard_label(v)} for v in search(rows, q, lambda v: (v.name, v.village, v.sub_region), limit)]
+    out = [{"id": v.id, "name": vineyard_label(v, kind=True)} for v in search(rows, q, lambda v: (v.name, v.village, v.sub_region), limit)]
     # the cadastre's lieux-dits too (the map store), those not already a vineyard: made one when the wine is saved
     import lieux_dits
     taken = {b for b, in session.query(Vineyard.boundary).filter(Vineyard.boundary.like("lieu_dit:%"))}

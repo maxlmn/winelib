@@ -71,7 +71,7 @@
 {#snippet title()}{v.name}<CruPin cru={v.cru} big />{/snippet}
 
 {#key v.id}
-	<DetailHeader kind={v.lieu_dit ? 'Vineyard · lieu-dit' : 'Vineyard'} {title} trail={[v.region, v.subregion, v.village]} regionColor={v.region_color} regionHref={v.region ? links.region(v.region) : null} {actions} aside={map}>
+	<DetailHeader kind={['Vineyard', v.source ?? (v.lieu_dit ? 'lieu-dit' : null)].filter(Boolean).join(' · ')} {title} trail={[v.region, v.subregion, v.village]} regionColor={v.region_color} regionHref={v.region ? links.region(v.region) : null} {actions} aside={map}>
 		{#if v.lieu_dit}
 			<div class="lieu">
 				<div>
