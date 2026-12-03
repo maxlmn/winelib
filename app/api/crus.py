@@ -91,8 +91,9 @@ def _vineyard_levels():
         for i, a in zip(near, inside):
             if areas[i] and a / areas[i] >= CONTAINED:
                 levels[vines["source_id"][i]] = level
-    for sid in vines["source_id"]:  # INAO's premier cru climats are premier crus, whatever they straddle
-        if sid.startswith("inao-pc:"):
+    for sid in vines["source_id"]:  # INAO's premier cru climats are premier crus, whatever they straddle (and
+        # Chablis's from its cahier des charges: geo_scripts/vineyards/build_chablis_premier_cru.py)
+        if sid.startswith(("inao-pc:", "chablis-pc:")):
             levels[sid] = 1
     return levels
 

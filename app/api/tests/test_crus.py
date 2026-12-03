@@ -122,5 +122,8 @@ def test_short_names():
 def test_vineyard_label_says_the_rank_once(client):
     from display import vineyard_label
     v = Vineyard(name="Gevrey-Chambertin premier cru Clos Saint-Jacques", village="Gevrey-Chambertin", boundary="vineyard:inao-pc:4")
-    assert vineyard_label(v) == "Gevrey-Chambertin - Clos Saint-Jacques (1er)"
-    assert vineyard_label(Vineyard(name="En Champs", village="Gevrey-Chambertin", boundary="vineyard:bourgogne:3")) == "Gevrey-Chambertin - En Champs"
+    assert vineyard_label(v) == "Gevrey-Chambertin - Clos Saint-Jacques (1er)"  # a wine's page
+    assert vineyard_label(v, kind=True) == "Gevrey-Chambertin - Clos Saint-Jacques (1er · INAO climat)"  # the search
+    assert vineyard_label(Vineyard(name="En Champs", village="Gevrey-Chambertin", boundary="vineyard:bourgogne:3"), kind=True) == "Gevrey-Chambertin - En Champs (Weinlagen)"
+    assert vineyard_label(Vineyard(name="Mon Clos", village="Gevrey-Chambertin", boundary="custom:7"), kind=True) == "Gevrey-Chambertin - Mon Clos (drawn)"
+    assert vineyard_label(Vineyard(name="Sans Contour"), kind=True) == "Sans Contour"

@@ -296,6 +296,8 @@ export interface VineyardDetail extends RegionInfo {
 	 * specific first), the share of it in AOC vines */
 	/** 2 grand cru, 1 premier cru, 0 otherwise: the title's badge */
 	cru?: number;
+	/** what its outline is: "INAO climat", "lieu-dit", "drawn", "Weinlagen", "cru village"; null for none */
+	source?: string | null;
 	/** the cadastre's lieux-dits its outline lies in (not a lieu-dit itself), the largest share first */
 	lieux?: LieuIn[];
 	lieu_dit?: (LieuCru & { name: string; village: string | null; aocs: string[]; vines: number | null }) | null;

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- What a vineyard's outline is, said where several share a name: the vineyard search tags each ("Santenay -
+  Beaurepaire (80% 1er · lieu-dit)", "(1er · INAO climat)", "(Weinlagen)", "(drawn)"), and a vineyard's page says it
+  under its title ("Vineyard · INAO climat").
+- Chablis Premier Cru's climats INAO doesn't outline (a vineyard source, `chablis-pc`, built from its cahier des
+  charges and the cadastre): premier crus like INAO's, tagged "Chablis climat".
 - The shape store says its lieux-dits' crus and its vineyards' lieux-dits itself (`store_facts.py`, run by the store
   build; the map pack ships them): the app reads them in a second at start instead of working them out (about 11 s
   and a large index in memory). A store without them still works, the app working them out as before.

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 from routers.lists import family as list_family, marks as list_marks
 from routers.map import MAPPABLE_APP, MAPPABLE_VINE, lieu_shapes_response, map_stats, shapes_response
 from cellar import cellar_lines, location_group, maturity, to_base
-from display import iso, vineyard_label, vintage_label
+from display import iso, vineyard_kind, vineyard_label, vintage_label
 import labels as wine_labels
 import varieties
 import photos
@@ -378,6 +378,7 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
         "id": v.id, "name": v.name, "region": v.region_obj.name if v.region_obj else None,
         "subregion": v.sub_region, "village": v.village,
         "cru": crus.vineyard_level(v),  # 2 grand cru, 1 premier cru: the title's badge
+        "source": vineyard_kind(v.boundary),  # what its outline is: "INAO climat", "lieu-dit", "drawn", "Weinlagen"...
         "bottles": _cellar_totals(lines)["bottles"],
         # Detail page
         "region_color": v.region_obj.color if v.region_obj else None,
