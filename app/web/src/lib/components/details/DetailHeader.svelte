@@ -50,7 +50,7 @@
 			{#if parts.length}
 				<div class="trail">
 					{#each parts as p, i}
-						{#if i}<span class="sep">›</span>{/if}<span class="part">{#if i === 0 && regionHref}<a class="region-link place-region" class:region={!!regionColor} href={regionHref}>{p.label}</a>{:else if p.href}<a class="trail-link {p.place ? `place-${p.place}` : ''}" href={p.href} title={p.title}>{p.label}</a>{:else}<span class:region={i === 0 && regionColor} class={p.place ? `place-${p.place}` : ''} title={p.title}>{p.label}</span>{/if}<CruPin cru={p.cru} name={p.label} /></span>
+						{#if i}<span class="sep">›</span>{/if}<span class="part">{#if p.place === 'village' || p.place === 'vineyard'}<span class="place-icon"><Icon name={p.place} size={13} /></span>{/if}{#if i === 0 && regionHref}<a class="region-link place-region" class:region={!!regionColor} href={regionHref}>{p.label}</a>{:else if p.href}<a class="trail-link {p.place ? `place-${p.place}` : ''}" href={p.href} title={p.title}>{p.label}</a>{:else}<span class:region={i === 0 && regionColor} class={p.place ? `place-${p.place}` : ''} title={p.title}>{p.label}</span>{/if}<CruPin cru={p.cru} name={p.label} /></span>
 					{/each}
 				</div>
 			{/if}
@@ -126,6 +126,11 @@
 		display: inline-flex;
 		align-items: center;
 		min-width: 0;
+	}
+	.place-icon {
+		display: inline-flex;
+		margin-right: 4px;
+		opacity: 0.75;
 	}
 	.body {
 		margin-top: 16px;

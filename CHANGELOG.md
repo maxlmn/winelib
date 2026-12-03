@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Icons for villages (a steeple between two roofs) and vineyards (a hatched plot), in the title trails and the map's cards.
 - The cellar's map opens on the country most of its bottles come from when it holds half of them at least (France), not on the whole world for a few bottles from California or Japan.
 - A place's kind told by its type, on pages and on the map alike: regions in small caps, appellations in semibold, lieux-dits in italics (as IGN's maps print them), villages plain.
 - A wine's trail goes down to its vineyard: region › village › appellation › vineyard. Crus: the 1er/GC badge or the words, never both: a cru vineyard is named without its rank ("Beaurepaire 1er"), an appellation that says it ("Santenay Premier Cru") gets no badge.
