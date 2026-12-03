@@ -202,7 +202,7 @@
 	{title}
 	trail={[
 		wine.region,
-		wine.appellation && { label: wine.appellation.name, href: links.appellation(wine.appellation.id) }
+		wine.appellation && { label: wine.appellation.name, href: links.appellation(wine.appellation.id), place: 'appellation' as const }
 	]}
 	regionColor={wine.region_color}
 	regionHref={wine.region ? links.region(wine.region) : null}

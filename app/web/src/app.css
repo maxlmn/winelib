@@ -499,3 +499,21 @@ html.map-full main > .page-head {
 .stat-tile .sub {
 	font-size: 11px;
 }
+
+/* A place's kind told by its type, the same on the map and in the text (a page's trail, a map's card and legend):
+   a region in spaced small caps, an appellation (the label's legal name) in semibold, a village plain, a lieu-dit in
+   italics (as IGN's and the cadastre's maps print them), a vineyard (what your wines point at) in its map colour
+   (--place, else the text's). */
+.place-region {
+	font-variant: small-caps;
+	letter-spacing: 0.04em;
+}
+.place-appellation {
+	font-weight: 600;
+}
+.place-lieu {
+	font-style: italic;
+}
+.place-vineyard {
+	color: var(--place, inherit);
+}

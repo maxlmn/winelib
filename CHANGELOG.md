@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A place's kind told by its type, on pages and on the map alike: regions in small caps, appellations in semibold, lieux-dits in italics (as IGN's maps print them), villages plain.
 - A vineyard's page says where it lies under its title: region › village › appellation › the cadastre's lieu-dit it's
   in ("Bourgogne › Santenay › Santenay Premier Cru › lieu-dit Beaurepaire"); a climat with no wine yet finds its
   appellation by its name.

@@ -323,7 +323,7 @@
 					<span class="key" class:on={focused(k)} class:off={layers[k.kind] === 'off'} class:hidden={off}>
 						<button class="sw" class:vine={k.kind === 'vineyard'} style:--sw={colour} aria-pressed={!off}
 							title={off ? `Show ${k.name} on the map` : `Hide ${k.name} from the map`} onclick={() => toggleShown(k)}></button>
-						<button class="name" title={focused(k) ? 'Show all' : `Zoom to ${k.name}`} onclick={() => zoomTo(k)}>{k.name}<CruPin cru={k.cru} /></button>
+						<button class="name place-{k.kind}" title={focused(k) ? 'Show all' : `Zoom to ${k.name}`} onclick={() => zoomTo(k)}>{k.name}<CruPin cru={k.cru} /></button>
 						{#if c?.tastings}<span class="badge tasted num" title="{c.tastings} tasting{c.tastings > 1 ? 's' : ''}">✎ {c.tastings}</span>{/if}
 						{#if c?.bottles}<span class="badge num" title="{c.bottles} bottle{c.bottles > 1 ? 's' : ''} in the cellar">{c.bottles}</span>{/if}
 					</span>
