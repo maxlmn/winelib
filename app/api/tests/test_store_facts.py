@@ -15,7 +15,6 @@ from tests.conftest import write_shapes
 
 def write_lieux(shapes_dir, rows):
     """lieu_dit.parquet as the store has it: (source_id, name, details, shape)"""
-    import shapely
     write_shapes(shapes_dir, "lieu_dit", [(s, n, None, g.wkb) for s, n, _, g in rows], "vineyard")
     path = f"{shapes_dir}/lieu_dit.parquet"
     t = pq.read_table(path)
