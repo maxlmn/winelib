@@ -1,9 +1,11 @@
 <script lang="ts">
-	/** A small badge for a cru: gold "GC" for a grand cru, silver "1er" for a premier cru; `big` beside a page's title */
-	let { cru, big = false }: { cru: number | null | undefined; big?: boolean } = $props();
+	/** A small badge for a cru: gold "GC" for a grand cru, silver "1er" for a premier cru; `big` beside a page's title.
+	 *  The badge or the words, never both: none after a `name` that says its rank already ("Santenay Premier Cru") */
+	let { cru, big = false, name }: { cru: number | null | undefined; big?: boolean; name?: string } = $props();
+	const SAYS = /\b(?:premier|1er|grand)\s+cru\b/i;
 </script>
 
-{#if cru === 1 || cru === 2}
+{#if (cru === 1 || cru === 2) && !(name && SAYS.test(name))}
 	<span class="pin" class:gc={cru === 2} class:big title="{cru === 2 ? 'Grand Cru' : 'Premier Cru'}"
 		>{cru === 2 ? 'GC' : '1er'}</span
 	>

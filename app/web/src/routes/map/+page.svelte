@@ -15,7 +15,7 @@
 	import { DEFAULT_LAYERS } from '#lib/components/WineMap.svelte';
 	import LayerToggle from '#lib/components/LayerToggle.svelte';
 	import ContourToggle from '#lib/components/ContourToggle.svelte';
-	import { darken } from '#lib/cru.ts';
+	import { darken, shortName } from '#lib/cru.ts';
 	import { links } from '#lib/links.ts';
 	import { appSettings } from '#lib/settings.svelte.ts';
 	import { plural } from '#lib/format.ts';
@@ -337,7 +337,7 @@
 					<button class="close" onclick={() => select(null)} aria-label="Close">✕</button>
 					<div class="kind">{selected.kind}</div>
 					{#if detail}
-						<h3>{detail.name}<CruPin cru={detail.cru} /></h3>
+						<h3 title={String(detail.name)}>{selected?.kind === 'vineyard' && detail.cru ? shortName(String(detail.name)) : String(detail.name)}<CruPin cru={detail.cru} name={selected?.kind === 'vineyard' ? undefined : String(detail.name)} /></h3>
 						<dl>
 							{#each [['Region', detail.region], ['Sub-region', detail.subregion], ['Village', detail.village], ['Type', detail.type], ['Category', detail.category], ['PDO', detail.pdo_id ? `${detail.pdo_id}${detail.registration_date ? ` (reg. ${detail.registration_date})` : ''}` : null], ['Max yield', fmtYield(detail)]] as [k, v]}
 								{#if v}<dt>{k}</dt><dd>{#if k === 'Region'}<a href={links.region(String(v))}><RegionName name={String(v)} /></a>{:else}{v}{/if}</dd>{/if}
@@ -408,7 +408,7 @@
 							<input type="checkbox" checked={pickedApps.has(p.id)} onchange={() => togglePickedApp(p.id)} aria-label={`Draw ${p.name}`} />
 							<button class="pick" onclick={() => focusAppellation(p)}>
 								<span class="sw" style:background={p.color}></span>
-								<span class="name">{p.name}<CruPin cru={p.cru} /></span>
+								<span class="name">{p.name}<CruPin cru={p.cru} name={p.name} /></span>
 								{@render badges(p)}
 							</button>
 						</div>

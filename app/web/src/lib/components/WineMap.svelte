@@ -589,7 +589,7 @@
 		<div class="hover card" class:right={cardSide === 'right'} class:low={padBottom > 0} style:bottom={padBottom > 0 ? `${lowBottom}px` : null} bind:clientHeight={cardHeight} class:pinned={isPinned}>
 			{#if isPinned}<button class="close" onclick={() => onselect(null)} aria-label="Close">✕</button>{/if}
 			<div class="kind">{card.kind}</div>
-			<b title={card.name} class="place-{card.kind}">{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} />
+			<b title={card.name} class="place-{card.kind}">{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} name={card.kind === 'vineyard' ? undefined : card.name} />
 			{#if card.village || card.subregion}
 				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
 			{/if}

@@ -231,8 +231,8 @@ def wine_detail(wine_id: int, session: Session = Depends(get_session)):
     return {
         "id": w.id, "producer": _ref(w.producer), "cuvee": w.cuvee or "", "vintage": vintage_label(w.vintage, w.disgorgement_date),
         "disgorgement_date": w.disgorgement_date, "color": w.type, **_region(w),
-        "appellation": _ref(w.appellation),
-        "vineyard": {"id": v.id, "name": v.name, "label": vineyard_label(v)} if v else None,
+        "appellation": w.appellation and {**_ref(w.appellation), "cru": crus.appellation_level(w.appellation)},
+        "vineyard": {"id": v.id, "name": v.name, "label": vineyard_label(v), "village": v.village, "cru": crus.vineyard_level(v)} if v else None,
         "varietal": w.varietal.name if w.varietal else None, "blend": w.blend, "lwin": w.lwin,
         "grapes": grape_list(w),
         "drink_window": [w.drink_window_start, w.drink_window_end],
@@ -373,12 +373,12 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
     lines = cellar_lines(session, "vineyard_id", [v.id])
     history = tastings(session, Wine.vineyard_id == v.id)
     wines = _catalog_query(session).filter(Wine.vineyard_id == v.id).all()
-    apps = {w.appellation.id: w.appellation.name for w in wines if w.appellation}
+    apps = {w.appellation.id: w.appellation for w in wines if w.appellation}
     if not apps and crus.vineyard_level(v):  # a climat with no wine yet: its appellation by its name's start
         stem = v.name[:len(v.name) - len(crus.short_name(v.name))].strip()  # "Santenay Premier Cru"
         a = session.query(Appellation).filter(func.lower(Appellation.name) == stem.lower()).first() if stem else None
         if a:
-            apps[a.id] = a.name
+            apps[a.id] = a
     return {
         # Map side panel fields
         "id": v.id, "name": v.name, "region": v.region_obj.name if v.region_obj else None,
@@ -394,7 +394,7 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
         "lieu_dit": lieux_dits.details(v.boundary),
         # the cadastre's lieux-dits its outline lies in (not one itself): their names, shares and facts
         "lieux": lieux_dits.containing(session, v.boundary),
-        "appellations": [{"id": i, "name": n} for i, n in sorted(apps.items(), key=lambda x: x[1])],
+        "appellations": [{"id": a.id, "name": a.name, "cru": crus.appellation_level(a)} for a in sorted(apps.values(), key=lambda a: a.name)],
         "stats": {**_cellar_totals(lines), "tastings": len(history)},
         "wines": wine_catalog(session, wines),
         "cellar": lines,

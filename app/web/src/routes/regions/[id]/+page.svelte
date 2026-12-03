@@ -146,7 +146,7 @@
 							<ul class="cols">
 								{#each apps as a (a.id)}
 									<li>
-										<a href={links.appellation(a.id)}>{a.name}</a><CruPin cru={a.cru} />
+										<a href={links.appellation(a.id)}>{a.name}</a><CruPin cru={a.cru} name={a.name} />
 										{#if a.type}<span class="muted type">{a.type}</span>{/if}
 										{@render badges(a)}
 									</li>
