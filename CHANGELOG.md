@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A vineyard's page says where it lies under its title: region › village › appellation › the cadastre's lieu-dit it's
+  in ("Bourgogne › Santenay › Santenay Premier Cru › lieu-dit Beaurepaire"); a climat with no wine yet finds its
+  appellation by its name.
 - Reference data: Chablis Premier Cru's 25 climats built from its cahier des charges (`chablis-pc`), linked for
   Burgundy wines like INAO's climats; the map pack ships their outlines.
 - Appellations carry the grand / premier cru badge too: beside an appellation page's title, in a region's list of

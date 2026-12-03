@@ -374,6 +374,11 @@ def vineyard_detail(vineyard_id: int, session: Session = Depends(get_session)):
     history = tastings(session, Wine.vineyard_id == v.id)
     wines = _catalog_query(session).filter(Wine.vineyard_id == v.id).all()
     apps = {w.appellation.id: w.appellation.name for w in wines if w.appellation}
+    if not apps and crus.vineyard_level(v):  # a climat with no wine yet: its appellation by its name's start
+        stem = v.name[:len(v.name) - len(crus.short_name(v.name))].strip()  # "Santenay Premier Cru"
+        a = session.query(Appellation).filter(func.lower(Appellation.name) == stem.lower()).first() if stem else None
+        if a:
+            apps[a.id] = a.name
     return {
         # Map side panel fields
         "id": v.id, "name": v.name, "region": v.region_obj.name if v.region_obj else None,
