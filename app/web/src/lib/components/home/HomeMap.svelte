@@ -180,8 +180,9 @@
 			features: mine.map((f) => ({ ...f, properties: { ...f.properties, weight: (amount(f.properties) / most) ** 0.8 } }))
 		};
 	});
-	// Fitted to the regions most of your bottles and tastings come from (90%), not every one: a single wine from Canada
-	// or China would widen it to the whole world; the whole map without any
+	// Fitted to the country most of the page's bottles or tastings come from when it has half of them at least, else to
+	// the regions 90% come from, not every one: a few wines from California or Japan would widen it to the whole world;
+	// the whole map without any
 	const extent = $derived.by((): Extent | null => {
 		// a place: its streets around it (a few km across)
 		if (point) return atLeast([point[0], point[1], point[0], point[1]], 0.04);
@@ -192,15 +193,21 @@
 		if (ownBox) return atLeast(ownBox, vines && !ofProducer ? 0.015 : 0.08);
 		const focused = placeRegion ? regions?.features.find((f) => f.properties.name === placeRegion)?.properties.bbox : null;
 		if (focused) return atLeast(focused, 6);
-		const weight = (p: RegionProps) => p.bottles + p.tastings;
-		const ranked = (regions?.features ?? []).map((f) => f.properties).sort((a, b) => weight(b) - weight(a));
-		const total = ranked.reduce((n, p) => n + weight(p), 0);
+		const ranked = (regions?.features ?? []).map((f) => f.properties).sort((a, b) => amount(b) - amount(a));
+		const total = ranked.reduce((n, p) => n + amount(p), 0);
+		// a country with half of them at least (France, 85% of the cellar): its regions, the rest a scroll away
+		const byCountry = new Map<string, number>();
+		for (const p of ranked) if (p.country) byCountry.set(p.country, (byCountry.get(p.country) ?? 0) + amount(p));
+		const [country, most] = [...byCountry].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
 		const main: RegionProps[] = [];
-		let covered = 0;
-		for (const p of ranked) {
-			if (covered >= 0.9 * total) break;
-			main.push(p);
-			covered += weight(p);
+		if (country && most >= 0.5 * total) main.push(...ranked.filter((p) => p.country === country));
+		else {
+			let covered = 0;
+			for (const p of ranked) {
+				if (covered >= 0.9 * total) break;
+				main.push(p);
+				covered += amount(p);
+			}
 		}
 		const boxes = main.map((p) => p.bbox).filter((b) => b !== null);
 		if (!boxes.length) return overview?.extent ?? null;
