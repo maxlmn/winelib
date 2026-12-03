@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tasting history (producer, region, appellation, grape and vineyard pages): the day's photo sits centred above its wines, as on a place's page, rather than beside them, which squeezed the wines' column.
 - A wine's page names its vineyard once, in the trail: no longer again over its slope and aspect.
 - The cellar's map: a region clicked filters the list to its wines (clicked again, the filter off). Trails put the appellation before the village (region › appellation › village › vineyard). The village icon on the map's vineyard card and in the map page's vineyard tree (vineyards with theirs).
 - Icons for villages (a steeple between two roofs) and vineyards (a hatched plot), in the title trails and the map's cards.
