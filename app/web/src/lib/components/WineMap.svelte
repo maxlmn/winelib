@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import type { ExpressionSpecification, GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 	import type { MapCollection, MapProps, RegionProps } from '#lib/types.ts';
@@ -27,7 +28,7 @@
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import type { Extent } from '#lib/geo.ts';
 	import { createMap, setBasemap } from '#lib/basemap.ts';
-	import { cruShade, darken, lieuCru, lieuPartial, shortName, type LieuCru } from '#lib/cru.ts';
+	import { cruShade, darken, lieuCru, lieuPartial, lieuShare, shortName, type LieuCru, type LieuIn } from '#lib/cru.ts';
 	import CruPin from '#lib/components/CruPin.svelte';
 	import { accentColor, theme } from '#lib/theme.svelte.ts';
 	import { contourRev, contours } from '#lib/contours.svelte.ts';
@@ -136,8 +137,6 @@
 	}
 	let hoveredLieu = $state<LieuProps | null>(null);
 	let pinnedLieu = $state<LieuProps | null>(null);
-	// a clicked lieu-dit's card stays (its buttons within reach) while the pointer crosses others on the way to it
-	const lieu = $derived(pinnedLieu ?? hoveredLieu);
 	const framing = () => ({ top: 40, right: 40, bottom: 40 + padBottom, left: 40 + padLeft });
 	// A phone's card (padBottom: the page's cards over the map's bottom): just above those cards, wherever they are
 	// scrolled to (they come up over the map, which stays)
@@ -145,27 +144,41 @@
 	let wrapHeight = $state(0);
 	let cardHeight = $state(0);
 	const lowBottom = $derived(padBottom + 36 + scrollY);
-	// the clicked one (its card keeps its buttons while the pointer is still over it)
-	const lieuPinned = $derived(!!lieu && !!pinnedLieu && lieu.id === pinnedLieu.id);
 	const LIEUX_ZOOM = 12;
 	// asks for the lieux-dits in view again (set once the map is ready)
 	let reloadLieux: (() => void) | null = null;
 	let hoveredRegion = $state<RegionProps | null>(null);
 	// a region clicked (regionHref): its card stays, with its link
 	let pinnedRegion = $state<RegionProps | null>(null);
-	const regionCard = $derived(hoveredRegion ?? pinnedRegion);
-	const regionPinned = $derived(!!pinnedRegion && regionCard === pinnedRegion);
 	const regionsAnswer = $derived(!!(onregion || regionHref));
 	let fitted = '';
 
-	// The card shows what's under the pointer, else the selected feature (clickable, with its links)
+	// The card shows the clicked or selected feature (a shape, a lieu-dit, a region: it stays, its links within reach
+	// while the pointer crosses others on the way to it), else what's under the pointer
 	const pinned = $derived.by(() => {
 		if (!pinCard || !selected) return null;
 		const fc = selected.kind === 'appellation' ? appellations : vineyards;
 		return fc?.features.find((f) => f.properties.id === selected.id)?.properties ?? null;
 	});
-	const card = $derived(hovered ?? pinned);
-	const isPinned = $derived(!!card && card === pinned && !hovered);
+	const card = $derived(pinned ?? (pinnedRegion || pinnedLieu ? null : hovered));
+	const isPinned = $derived(!!card && card === pinned);
+	// A vineyard card's cadastre facts (its own lieu-dit's, else the lieux-dits it lies in), asked once per vineyard
+	type VineLieux = { lieu_dit: (LieuCru & { aocs: string[]; vines: number | null }) | null; lieux: LieuIn[] };
+	const vineLieux = new SvelteMap<number, VineLieux | null>();
+	$effect(() => {
+		const id = card?.kind === 'vineyard' && card.id > 0 ? card.id : null;
+		if (id == null || untrack(() => vineLieux.has(id))) return;
+		vineLieux.set(id, null);
+		fetch(`/api/vineyards/${id}/lieux`)
+			.then((r) => (r.ok ? r.json() : null))
+			.then((j) => j && vineLieux.set(id, { lieu_dit: j.lieu_dit, lieux: j.lieux ?? [] }))
+			.catch(() => {});
+	});
+	const cardLieux = $derived(card?.kind === 'vineyard' ? (vineLieux.get(card.id) ?? null) : null);
+	const lieu = $derived(pinnedLieu ?? (pinnedRegion || pinned ? null : hoveredLieu));
+	const regionCard = $derived(pinnedRegion ?? (pinnedLieu || pinned ? null : hoveredRegion));
+	const lieuPinned = $derived(!!lieu && !!pinnedLieu && lieu.id === pinnedLieu.id);
+	const regionPinned = $derived(!!pinnedRegion && regionCard === pinnedRegion);
 	// a shape tapped with the cards scrolled up too high for its card: they slide down just enough to show it, under
 	// the map's controls
 	const tappedCard = $derived(regionPinned || lieuPinned || (!!pinned && !!card && card.kind === pinned.kind && card.id === pinned.id));
@@ -239,6 +252,11 @@
 				mm.addLayer({
 					id: 'lieux-line', type: 'line', source: 'lieux', minzoom: LIEUX_ZOOM,
 					paint: { 'line-color': '#f2e6c9', 'line-opacity': 0.75, 'line-width': ['case', hover, 1.6, 0.7], 'line-dasharray': [3, 2] }
+				});
+				// the clicked lieu-dit: its outline solid (a dash can't follow a feature's state: a layer of its own)
+				mm.addLayer({
+					id: 'lieux-picked', type: 'line', source: 'lieux', minzoom: LIEUX_ZOOM, filter: ['==', ['get', 'id'], ''],
+					paint: { 'line-color': '#f2e6c9', 'line-opacity': 0.95, 'line-width': 2 }
 				});
 				mm.addLayer({
 					id: 'vines-fill', type: 'fill', source: 'vines',
@@ -457,7 +475,7 @@
 		for (const id of ['apps-fill', 'apps-line']) map.setLayoutProperty(id, 'visibility', on(layers.appellation));
 		for (const id of ['vines-fill', 'vines-line']) map.setLayoutProperty(id, 'visibility', on(layers.vineyard));
 		// the lieux-dits always while drawing (their outlines and names to draw along)
-		for (const id of ['lieux-fill', 'lieux-line']) map.setLayoutProperty(id, 'visibility', layers.lieu !== 'off' || quiet ? 'visible' : 'none');
+		for (const id of ['lieux-fill', 'lieux-line', 'lieux-picked']) map.setLayoutProperty(id, 'visibility', layers.lieu !== 'off' || quiet ? 'visible' : 'none');
 		map.setLayoutProperty('lieux-label', 'visibility', quiet ? 'visible' : 'none');
 		if (layers.lieu !== 'off' || quiet) reloadLieux?.();
 	});
@@ -468,6 +486,12 @@
 		const sel: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false];
 		map.setPaintProperty('apps-line', 'line-color', ['case', sel, accentColor(), ['coalesce', ['get', 'color'], FALLBACK_REGION]]);
 		map.setPaintProperty('vines-line', 'line-color', ['case', sel, accentColor(), ['get', 'edge']]);
+	});
+
+	// The clicked lieu-dit's solid outline
+	$effect(() => {
+		if (!ready || !map?.getLayer('lieux-picked')) return;
+		map.setFilter('lieux-picked', ['==', ['get', 'id'], pinnedLieu?.id ?? '']);
 	});
 
 	// Selection highlight
@@ -564,6 +588,13 @@
 			<b title={card.name}>{card.kind === 'vineyard' && card.cru ? shortName(card.name) : card.name}</b><CruPin cru={card.cru} />
 			{#if card.village || card.subregion}
 				<div class="muted">{[card.subregion, card.village].filter(Boolean).join(' · ')}</div>
+			{/if}
+			{#if cardLieux}
+				{@const facts = cardLieux.lieu_dit ?? cardLieux.lieux[0] ?? null}
+				{#if cardLieux.lieu_dit && lieuCru(cardLieux.lieu_dit)}<div class="cru">{lieuCru(cardLieux.lieu_dit)}</div>{/if}
+				{#if !cardLieux.lieu_dit && cardLieux.lieux.length}<div class="aocs"><span class="muted">Lieu-dit</span> {cardLieux.lieux.map(lieuShare).join(' · ')}</div>{/if}
+				{#if facts?.aocs.length}<div class="aocs">{facts.aocs.slice(0, 3).join(' · ')}{facts.aocs.length > 3 ? ' …' : ''}</div>{/if}
+				{#if facts?.vines}<div class="muted num">{Math.round(facts.vines * 100)}% in AOC vines</div>{/if}
 			{/if}
 			{#if card.bottles}<div class="num owned">{card.bottles} btl in cellar · {money(card.value)}</div>{/if}
 			{#if card.tastings}

@@ -46,6 +46,15 @@ export function shortName(name: string): string {
 	return m ? m[1] : name;
 }
 
+/** A cadastre lieu-dit a vineyard lies in (the API's lieux_dits.containing): its facts and the share of the vineyard */
+export type LieuIn = LieuCru & { ref: string; name: string; village: string | null; aocs: string[]; vines: number | null; share: number };
+
+/** "En l'Ormeau 50%", "Chambertin" (a share up to the next 5%, none when it's whole) */
+export const lieuShare = (l: LieuIn) => {
+	const pct = Math.ceil(Math.round(l.share * 100) / 5) * 5;
+	return pct >= 100 ? l.name : `${l.name} ${pct}%`;
+};
+
 /** A lieu-dit's cru (the API's crus.lieu_cru): the grand or premier cru it lies in, or the share of it that does */
 export type LieuCru = { cru?: 1 | 2 | null; cru_name?: string | null; cru_share?: number | null };
 

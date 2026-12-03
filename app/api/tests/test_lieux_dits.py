@@ -200,3 +200,26 @@ def test_suggestion_on_its_map(client, monkeypatch):
     vines = r.json()["vineyards"]["features"]
     assert [f["properties"]["name"] for f in vines] == ["Les Blanches"] and vines[0]["properties"]["village"] == "Allonnes"
     assert client.get(f"/api/wines/{wine}/shapes", params={"lieu_dit": "nowhere"}).status_code == 404
+
+
+def test_the_lieux_dits_a_vineyard_lies_in(monkeypatch):
+    """A vineyard's outline against the lieux-dits: the ones holding a fair share of it, the largest first, with
+    their facts; a sliver isn't named; a lieu-dit vineyard is one itself (none)."""
+    from shapely.geometry import box, mapping
+    poyeux, bourg = box(0, 0, 1, 1), box(1, 0, 2, 1)
+    store = STORE[:2] + [STORE[2]]  # Le Bourg (Bellevigne), Le Bourg (Varrains), Les Poyeux
+    shapes = [json.dumps(mapping(g)) for g in (bourg, box(5, 5, 6, 6), poyeux)]
+    monkeypatch.setattr(geo, "_lieux_dits", lambda: ([s for s, _, _ in store], [n for _, n, _ in store],
+                                                     [json.dumps(d) for *_, d in store], shapes, np.zeros((3, 4))))
+    monkeypatch.setattr(geo, "outline", lambda session, boundary: box(0.3, 0, 1.1, 1))  # 7/8 Poyeux, 1/8 Bourg
+    ld._tree.cache_clear()
+    ld._store_containing.cache_clear()
+    try:
+        (found,) = ld.containing(None, "vineyard:x:1")
+        assert (found["name"], found["village"], found["vines"]) == ("Les Poyeux", "Bellevigne-les-Chateaux", 0.9)
+        assert abs(found["share"] - 0.875) < 0.01
+        assert found["aocs"] == ["Saumur-Champigny", "Saumur"]
+        assert ld.containing(None, "lieu_dit:49060:les-poyeux") == []
+    finally:
+        ld._tree.cache_clear()
+        ld._store_containing.cache_clear()

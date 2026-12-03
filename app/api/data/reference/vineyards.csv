@@ -1,5 +1,4 @@
 id,vineyard_id,name,region_id,sub_region,village,boundary
-1013,257,Aloxe-Corton Premier Cru,8,,Aloxe-Corton,vineyard:inao-pc:257
 1014,243,Aloxe-Corton Premier Cru Clos des Maréchaudes,8,,Aloxe-Corton,vineyard:inao-pc:243
 1015,244,Aloxe-Corton Premier Cru Clos du Chapitre,8,,Aloxe-Corton,vineyard:inao-pc:244
 1016,245,Aloxe-Corton Premier Cru La Coutière,8,,Aloxe-Corton,vineyard:inao-pc:245
@@ -24,7 +23,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1035,269,Auxey-Duresses Premier Cru Les Ecussaux,8,,Auxey-Duresses,vineyard:inao-pc:269
 1036,270,Auxey-Duresses Premier Cru Les Grands Champs,8,,Auxey-Duresses,vineyard:inao-pc:270
 1037,271,Auxey-Duresses Premier Cru Reugne,8,,Auxey-Duresses,vineyard:inao-pc:271
-1038,350,Beaune Premier Cru,8,,Beaune,vineyard:inao-pc:350
 1039,308,Beaune Premier Cru A l'Ecu,8,,Beaune,vineyard:inao-pc:308
 1040,309,Beaune Premier Cru Aux Coucherias,8,,Beaune,vineyard:inao-pc:309
 1041,310,Beaune Premier Cru Aux Cras,8,,Beaune,vineyard:inao-pc:310
@@ -75,7 +73,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1086,357,Blagny Premier Cru Sous Blagny,8,,Blagny,vineyard:inao-pc:357
 1087,358,Blagny Premier Cru Sous le Dos d'Ane,8,,Blagny,vineyard:inao-pc:358
 1088,359,Blagny Premier Cru Sous le Puits,8,,Blagny,vineyard:inao-pc:359
-1089,438,Chablis Premier Cru,8,,Chablis,vineyard:inao-pc:438
 1090,404,Chablis Premier Cru Chaume de Talvat,8,,Chablis,vineyard:inao-pc:404
 1091,408,Chablis Premier Cru Côte de Jouan,8,,Chablis,vineyard:inao-pc:408
 1092,414,Chablis Premier Cru Fourchaume,8,,Chablis,vineyard:inao-pc:414
@@ -86,7 +83,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1097,433,Chablis Premier Cru Vaugiraut,8,,Chablis,vineyard:inao-pc:433
 1098,435,Chablis Premier Cru Vaupulent,8,,Chablis,vineyard:inao-pc:435
 1099,437,Chablis Premier Cru Vosgros,8,,Chablis,vineyard:inao-pc:437
-1100,474,Chambolle-Musigny Premier Cru,8,,Chambolle-Musigny,vineyard:inao-pc:474
 1101,450,Chambolle-Musigny Premier Cru Aux Beaux Bruns,8,,Chambolle-Musigny,vineyard:inao-pc:450
 1102,451,Chambolle-Musigny Premier Cru Aux Combottes,8,,Chambolle-Musigny,vineyard:inao-pc:451
 1103,452,Chambolle-Musigny Premier Cru Aux Echanges,8,,Chambolle-Musigny,vineyard:inao-pc:452
@@ -111,7 +107,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1122,471,Chambolle-Musigny Premier Cru Les Plantes,8,,Chambolle-Musigny,vineyard:inao-pc:471
 1123,472,Chambolle-Musigny Premier Cru Les Sentiers,8,,Chambolle-Musigny,vineyard:inao-pc:472
 1124,473,Chambolle-Musigny Premier Cru Les Véroilles,8,,Chambolle-Musigny,vineyard:inao-pc:473
-1125,534,Chassagne-Montrachet Premier Cru,8,,Chassagne-Montrachet,vineyard:inao-pc:534
 1126,479,Chassagne-Montrachet Premier Cru Abbaye de Morgeot,8,,Chassagne-Montrachet,vineyard:inao-pc:479
 1127,480,Chassagne-Montrachet Premier Cru Blanchot dessus,8,,Chassagne-Montrachet,vineyard:inao-pc:480
 1128,481,Chassagne-Montrachet Premier Cru Bois de Chassagne,8,,Chassagne-Montrachet,vineyard:inao-pc:481
@@ -167,15 +162,12 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1178,531,Chassagne-Montrachet Premier Cru Vide Bourse,8,,Chassagne-Montrachet,vineyard:inao-pc:531
 1179,532,Chassagne-Montrachet Premier Cru Vigne Blanche,8,,Chassagne-Montrachet,vineyard:inao-pc:532
 1180,533,Chassagne-Montrachet Premier Cru Vigne Derrière,8,,Chassagne-Montrachet,vineyard:inao-pc:533
-1181,187,Coteaux du Layon Premier Cru Chaume,33,,Coteaux du Layon,vineyard:inao-pc:187
-1182,574,Fixin Premier Cru,8,,Fixin,vineyard:inao-pc:574
 1183,569,Fixin Premier Cru Arvelets,8,,Fixin,vineyard:inao-pc:569
 1184,570,Fixin Premier Cru Clos Napoléon,8,,Fixin,vineyard:inao-pc:570
 1185,571,Fixin Premier Cru Clos de la Perrière,8,,Fixin,vineyard:inao-pc:571
 1186,572,Fixin Premier Cru Clos du Chapitre,8,,Fixin,vineyard:inao-pc:572
 1187,573,Fixin Premier Cru Hervelets,8,,Fixin,vineyard:inao-pc:573
 1188,2372,Fixin Premier Cru Les Meix Bas,8,,Fixin,vineyard:inao-pc:2372
-1189,616,Gevrey-Chambertin Premier Cru,8,,Gevrey-Chambertin,vineyard:inao-pc:616
 1190,590,Gevrey-Chambertin Premier Cru Au Closeau,8,,Gevrey-Chambertin,vineyard:inao-pc:590
 1191,591,Gevrey-Chambertin Premier Cru Aux Combottes,8,,Gevrey-Chambertin,vineyard:inao-pc:591
 1192,592,Gevrey-Chambertin Premier Cru Bel Air,8,,Gevrey-Chambertin,vineyard:inao-pc:592
@@ -262,7 +254,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1273,804,Maranges Premier Cru Les Clos Roussots,8,,Maranges,vineyard:inao-pc:804
 1274,817,Mercurey Premier Cru Clos des Montaigus,8,,Mercurey,vineyard:inao-pc:817
 1275,819,Mercurey Premier Cru Clos du Château de Montaigu,8,,Mercurey,vineyard:inao-pc:819
-1276,843,Mercurey Premier Cru,8,,Mercurey,vineyard:inao-pc:843
 1277,811,Mercurey Premier Cru Clos Marcilly,8,,Mercurey,vineyard:inao-pc:811
 1278,812,Mercurey Premier Cru Clos Tonnerre,8,,Mercurey,vineyard:inao-pc:812
 1279,813,Mercurey Premier Cru Clos Voyens,8,,Mercurey,vineyard:inao-pc:813
@@ -293,7 +284,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1304,838,Mercurey Premier Cru Les Vasées,8,,Mercurey,vineyard:inao-pc:838
 1305,839,Mercurey Premier Cru Les Velley,8,,Mercurey,vineyard:inao-pc:839
 1306,840,Mercurey Premier Cru Sazenay,8,,Mercurey,vineyard:inao-pc:840
-1307,862,Meursault Premier Cru,8,,Meursault,vineyard:inao-pc:862
 1308,2373,Meursault Premier Cru Blagny,8,,Meursault,vineyard:inao-pc:2373
 1309,845,Meursault Premier Cru Charmes,8,,Meursault,vineyard:inao-pc:845
 1310,846,Meursault Premier Cru Clos des Perrières,8,,Meursault,vineyard:inao-pc:846
@@ -313,7 +303,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1324,859,Meursault Premier Cru Porusot,8,,Meursault,vineyard:inao-pc:859
 1325,860,Meursault Premier Cru Sous Blagny,8,,Meursault,vineyard:inao-pc:860
 1326,861,Meursault Premier Cru Sous le Dos d'Ane,8,,Meursault,vineyard:inao-pc:861
-1327,913,Montagny Premier Cru,8,,Montagny,vineyard:inao-pc:913
 1328,864,Montagny Premier Cru Champ Toizeau,8,,Montagny,vineyard:inao-pc:864
 1329,865,Montagny Premier Cru Chazelle,8,,Montagny,vineyard:inao-pc:865
 1330,866,Montagny Premier Cru Cornevent,8,,Montagny,vineyard:inao-pc:866
@@ -379,7 +368,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1390,923,Monthélie Premier Cru Les Riottes,8,,Monthélie,vineyard:inao-pc:923
 1391,924,Monthélie Premier Cru Les Vignes Rondes,8,,Monthélie,vineyard:inao-pc:924
 1392,925,Monthélie Premier Cru Sur la Velle,8,,Monthélie,vineyard:inao-pc:925
-1393,949,Morey-Saint-Denis Premier Cru,8,,Morey-Saint-Denis,vineyard:inao-pc:949
 1394,929,Morey-Saint-Denis Premier Cru Aux Charmes,8,,Morey-Saint-Denis,vineyard:inao-pc:929
 1395,930,Morey-Saint-Denis Premier Cru Aux Cheseaux,8,,Morey-Saint-Denis,vineyard:inao-pc:930
 1396,931,Morey-Saint-Denis Premier Cru Clos Baulet,8,,Morey-Saint-Denis,vineyard:inao-pc:931
@@ -400,7 +388,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1411,946,Morey-Saint-Denis Premier Cru Les Ruchots,8,,Morey-Saint-Denis,vineyard:inao-pc:946
 1412,947,Morey-Saint-Denis Premier Cru Les Sorbès,8,,Morey-Saint-Denis,vineyard:inao-pc:947
 1413,948,Morey-Saint-Denis Premier Cru Monts Luisants,8,,Morey-Saint-Denis,vineyard:inao-pc:948
-1414,1016,Nuits-Saint-Georges Premier Cru,8,,Nuits-Saint-Georges,vineyard:inao-pc:1016
 1415,975,Nuits-Saint-Georges Premier Cru Aux Argillas,8,,Nuits-Saint-Georges,vineyard:inao-pc:975
 1416,976,Nuits-Saint-Georges Premier Cru Aux Boudots,8,,Nuits-Saint-Georges,vineyard:inao-pc:976
 1417,977,Nuits-Saint-Georges Premier Cru Aux Bousselots,8,,Nuits-Saint-Georges,vineyard:inao-pc:977
@@ -442,7 +429,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1453,1013,Nuits-Saint-Georges Premier Cru Les Vaucrains,8,,Nuits-Saint-Georges,vineyard:inao-pc:1013
 1454,1014,Nuits-Saint-Georges Premier Cru Roncière,8,,Nuits-Saint-Georges,vineyard:inao-pc:1014
 1455,1015,Nuits-Saint-Georges Premier Cru Rue de Chaux,8,,Nuits-Saint-Georges,vineyard:inao-pc:1015
-1456,1023,Pernand-Vergelesses Premier Cru,8,,Pernand-Vergelesses,vineyard:inao-pc:1023
 1457,1985,Pernand-Vergelesses Premier Cru Clos Berthet,8,,Pernand-Vergelesses,vineyard:inao-pc:1985
 1458,1018,Pernand-Vergelesses Premier Cru Creux de la Net,8,,Pernand-Vergelesses,vineyard:inao-pc:1018
 1459,1019,Pernand-Vergelesses Premier Cru En Caradeux,8,,Pernand-Vergelesses,vineyard:inao-pc:1019
@@ -451,7 +437,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1462,1984,Pernand-Vergelesses Premier Cru Sous Frétille,8,,Pernand-Vergelesses,vineyard:inao-pc:1984
 1463,1022,Pernand-Vergelesses Premier Cru Vergelesses,8,,Pernand-Vergelesses,vineyard:inao-pc:1022
 1464,1986,Pernand-Vergelesses Premier Cru Village de Pernand,8,,Pernand-Vergelesses,vineyard:inao-pc:1986
-1465,1054,Pommard Premier Cru,8,,Pommard,vineyard:inao-pc:1054
 1466,1026,Pommard Premier Cru Clos Blanc,8,,Pommard,vineyard:inao-pc:1026
 1467,1027,Pommard Premier Cru Clos de Verger,8,,Pommard,vineyard:inao-pc:1027
 1468,1028,Pommard Premier Cru Clos de la Commaraine,8,,Pommard,vineyard:inao-pc:1028
@@ -480,7 +465,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1491,1051,Pommard Premier Cru Les Rugiens Bas,8,,Pommard,vineyard:inao-pc:1051
 1492,1052,Pommard Premier Cru Les Rugiens Hauts,8,,Pommard,vineyard:inao-pc:1052
 1493,1053,Pommard Premier Cru Les Saussilles,8,,Pommard,vineyard:inao-pc:1053
-1494,2865,Pouilly-Fuissé Premier Cru,8,,Pouilly-Fuissé,vineyard:inao-pc:2865
 1495,2877,Pouilly-Fuissé Premier Cru Au Vignerais,8,,Pouilly-Fuissé,vineyard:inao-pc:2877
 1496,2878,Pouilly-Fuissé Premier Cru Aux Bouthières,8,,Pouilly-Fuissé,vineyard:inao-pc:2878
 1497,2879,Pouilly-Fuissé Premier Cru Aux Chailloux,8,,Pouilly-Fuissé,vineyard:inao-pc:2879
@@ -509,7 +493,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1520,2929,Pouilly-Vinzelles Premier Cru Les Longeays,8,,Pouilly-Vinzelles,vineyard:inao-pc:2929
 1521,2928,Pouilly-Vinzelles Premier Cru Les Pétaux,8,,Pouilly-Vinzelles,vineyard:inao-pc:2928
 1522,2930,Pouilly-Vinzelles Premier Cru Les Quarts,8,,Pouilly-Vinzelles,vineyard:inao-pc:2930
-1523,1079,Puligny-Montrachet Premier Cru,8,,Puligny-Montrachet,vineyard:inao-pc:1079
 1524,1062,Puligny-Montrachet Premier Cru Champ Canet,8,,Puligny-Montrachet,vineyard:inao-pc:1062
 1525,1063,Puligny-Montrachet Premier Cru Champ Gain,8,,Puligny-Montrachet,vineyard:inao-pc:1063
 1526,1064,Puligny-Montrachet Premier Cru Clavaillon,8,,Puligny-Montrachet,vineyard:inao-pc:1064
@@ -527,7 +510,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1538,1076,Puligny-Montrachet Premier Cru Les Pucelles,8,,Puligny-Montrachet,vineyard:inao-pc:1076
 1539,1077,Puligny-Montrachet Premier Cru Les Referts,8,,Puligny-Montrachet,vineyard:inao-pc:1077
 1540,1078,Puligny-Montrachet Premier Cru Sous le Puits,8,,Puligny-Montrachet,vineyard:inao-pc:1078
-1541,1111,Rully Premier Cru,8,,Rully,vineyard:inao-pc:1111
 1542,1088,Rully Premier Cru Agneux,8,,Rully,vineyard:inao-pc:1088
 1543,1089,Rully Premier Cru Champs Cloux,8,,Rully,vineyard:inao-pc:1089
 1544,1090,Rully Premier Cru Chapitre,8,,Rully,vineyard:inao-pc:1090
@@ -551,7 +533,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1562,1108,Rully Premier Cru Rabourcé,8,,Rully,vineyard:inao-pc:1108
 1563,1109,Rully Premier Cru Raclot,8,,Rully,vineyard:inao-pc:1109
 1564,1110,Rully Premier Cru Vauvry,8,,Rully,vineyard:inao-pc:1110
-1565,1156,Saint-Aubin Premier Cru,8,,Saint-Aubin,vineyard:inao-pc:1156
 1566,1126,Saint-Aubin Premier Cru Bas de Vermarain à l'Est,8,,Saint-Aubin,vineyard:inao-pc:1126
 1567,1127,Saint-Aubin Premier Cru Derrière Chez Edouard,8,,Saint-Aubin,vineyard:inao-pc:1127
 1568,1128,Saint-Aubin Premier Cru Derrière la Tour,8,,Saint-Aubin,vineyard:inao-pc:1128
@@ -582,7 +563,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1593,1153,Saint-Aubin Premier Cru Sur le sentier du Clou,8,,Saint-Aubin,vineyard:inao-pc:1153
 1594,1154,Saint-Aubin Premier Cru Vignes Moingeon,8,,Saint-Aubin,vineyard:inao-pc:1154
 1595,1155,Saint-Aubin Premier Cru Village,8,,Saint-Aubin,vineyard:inao-pc:1155
-1596,1172,Santenay Premier Cru,8,,Santenay,vineyard:inao-pc:1172
 1597,1160,Santenay Premier Cru Beauregard,8,,Santenay,vineyard:inao-pc:1160
 1598,1161,Santenay Premier Cru Beaurepaire,8,,Santenay,vineyard:inao-pc:1161
 1599,1162,Santenay Premier Cru Clos Faubard,8,,Santenay,vineyard:inao-pc:1162
@@ -595,7 +575,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1606,1169,Santenay Premier Cru Les Gravières,8,,Santenay,vineyard:inao-pc:1169
 1607,1170,Santenay Premier Cru Les Gravières-Clos de Tavannes,8,,Santenay,vineyard:inao-pc:1170
 1608,1171,Santenay Premier Cru Passetemps,8,,Santenay,vineyard:inao-pc:1171
-1609,1196,Savigny-lès-Beaune Premier Cru,8,,Savigny-lès-Beaune,vineyard:inao-pc:1196
 1610,1174,Savigny-lès-Beaune Premier Cru Aux Clous,8,,Savigny-lès-Beaune,vineyard:inao-pc:1174
 1611,1175,Savigny-lès-Beaune Premier Cru Aux Fourneaux,8,,Savigny-lès-Beaune,vineyard:inao-pc:1175
 1612,1176,Savigny-lès-Beaune Premier Cru Aux Gravains,8,,Savigny-lès-Beaune,vineyard:inao-pc:1176
@@ -618,7 +597,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1629,1193,Savigny-lès-Beaune Premier Cru Les Vergelesses,8,,Savigny-lès-Beaune,vineyard:inao-pc:1193
 1630,1194,Savigny-lès-Beaune Premier Cru Petits Godeaux,8,,Savigny-lès-Beaune,vineyard:inao-pc:1194
 1631,1195,Savigny-lès-Beaune Premier Cru Redrescul,8,,Savigny-lès-Beaune,vineyard:inao-pc:1195
-1632,1261,Volnay Premier Cru,8,,Volnay,vineyard:inao-pc:1261
 1633,1226,Volnay Premier Cru Carelle sous la Chapelle,8,,Volnay,vineyard:inao-pc:1226
 1634,1228,Volnay Premier Cru Champans,8,,Volnay,vineyard:inao-pc:1228
 1635,1230,Volnay Premier Cru Clos de l'Audignac,8,,Volnay,vineyard:inao-pc:1230
@@ -648,7 +626,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1659,1258,Volnay Premier Cru Robardelle,8,,Volnay,vineyard:inao-pc:1258
 1660,1259,Volnay Premier Cru Santenots,8,,Volnay,vineyard:inao-pc:1259
 1661,1260,Volnay Premier Cru Taille Pieds,8,,Volnay,vineyard:inao-pc:1260
-1662,1277,Vosne-Romanée Premier Cru,8,,Vosne-Romanée,vineyard:inao-pc:1277
 1663,1263,Vosne-Romanée Premier Cru Au-dessus des Malconsorts,8,,Vosne-Romanée,vineyard:inao-pc:1263
 1664,1264,Vosne-Romanée Premier Cru Aux Brulées,8,,Vosne-Romanée,vineyard:inao-pc:1264
 1665,1265,Vosne-Romanée Premier Cru Aux Malconsorts,8,,Vosne-Romanée,vineyard:inao-pc:1265
@@ -663,7 +640,6 @@ id,vineyard_id,name,region_id,sub_region,village,boundary
 1674,1274,Vosne-Romanée Premier Cru Les Petis Monts,8,,Vosne-Romanée,vineyard:inao-pc:1274
 1675,1275,Vosne-Romanée Premier Cru Les Rouges,8,,Vosne-Romanée,vineyard:inao-pc:1275
 1676,1276,Vosne-Romanée Premier Cru Les Suchots,8,,Vosne-Romanée,vineyard:inao-pc:1276
-1677,1283,Vougeot Premier Cru,8,,Vougeot,vineyard:inao-pc:1283
 1678,1279,Vougeot Premier Cru Clos de la Perrière,8,,Vougeot,vineyard:inao-pc:1279
 1679,1280,Vougeot Premier Cru Le Clos Blanc,8,,Vougeot,vineyard:inao-pc:1280
 1680,1281,Vougeot Premier Cru Les Crâs,8,,Vougeot,vineyard:inao-pc:1281

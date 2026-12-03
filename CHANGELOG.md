@@ -21,6 +21,13 @@
   as a vineyard has its cru too (its map shade, its badge).
 - A producer's page: a bottle, tasting or wine pointed at (hovered, or clicked) shows on its map, as on the home
   page: its vineyard, else its appellation, zoomed to with its card, the line marked.
+- Maps: a clicked card (a shape's, a lieu-dit's, a region's) stays while the pointer crosses other shapes on its way
+  to the card's link; hovering shows another's only while none is clicked. A clicked lieu-dit's outline turns solid.
+- A vineyard's map card and page say the cadastre lieux-dits it lies in ("Lieu-dit En l'Ormeau 55% · Les Mitans 50%"),
+  with the main one's eligible appellations and share in AOC vines.
+- Reference data: the "<Village> Premier Cru" vineyards that repeated their appellation are gone, the appellations
+  drawn with INAO's precise outline instead (the appellations' own was simplified, its parcels fused: Chablis
+  Premier Cru's gaps filled).
 
 ## v0.9.3
 

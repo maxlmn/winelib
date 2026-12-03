@@ -9,6 +9,7 @@ import json
 import re
 import unicodedata
 from collections import defaultdict
+from functools import lru_cache
 
 from sqlalchemy.orm import joinedload
 
@@ -233,10 +234,12 @@ def _fold(found):
 
 
 def warm():
-    """search's index made ahead of the first search (geo.warm, in the background at startup)"""
+    """search's index and the vineyards' lieux-dits' tree made ahead of the first use (geo.warm, in the background
+    at startup)"""
     found = geo._lieux_dits()
     if found is not None:
         _fold(found)
+        _tree()  # and the lieux-dits a vineyard lies in: its map card answers at once
 
 
 def search(q, limit=15):
@@ -293,3 +296,61 @@ def details(boundary):
     d = json.loads(dets[i]) if dets[i] else {}
     return {"name": cru_case(names[i]), "village": d.get("commune_name"), "aocs": [a for a in (d.get("aocs") or "").split("; ") if a],
             "vines": d.get("vines"), **lieu_cru(sid)}
+
+
+# --- The lieux-dits a vineyard lies in (its map card and page: the cadastre's facts for it) -----------------------
+
+IN_LIEU = 0.15  # a lieu-dit holding less of the vineyard than this isn't named (the lines don't quite agree)
+
+
+@lru_cache(maxsize=1)
+def _tree():
+    """(STRtree, shapes) over the store's lieux-dits, built once (a second or two for 155,000)"""
+    import numpy as np
+    import shapely
+    found = geo._lieux_dits()
+    if found is None:
+        return None
+    shapes = shapely.make_valid(shapely.from_geojson(np.array(found[3], dtype=object)))
+    return shapely.STRtree(shapes), shapes
+
+
+def containing(session, boundary, limit=3):
+    """The cadastre's lieux-dits a vineyard's outline lies in, the largest share first: [{"ref", "name", "village",
+    "aocs", "vines", "share", cru...}], each holding IN_LIEU of it at least; [] for a lieu-dit (it is one), an outline
+    in no lieu-dit, or no store. A store outline's answer is kept (geo.reset forgets it); a drawn one's worked out."""
+    if not boundary or boundary.startswith("lieu_dit:"):
+        return []
+    if boundary.startswith("custom:"):
+        return _containing(geo.outline(session, boundary), limit)
+    return _store_containing(boundary, limit)
+
+
+@lru_cache(maxsize=4096)
+def _store_containing(boundary, limit):
+    return _containing(geo.outline(None, boundary), limit)
+
+
+def _containing(shape, limit):
+    import shapely
+    t = _tree()
+    if shape is None or t is None or not shape.area:
+        return []
+    tree, shapes = t
+    ids, names, dets = geo._lieux_dits()[:3]
+    near = tree.query(shape, predicate="intersects")
+    shares = shapely.area(shapely.intersection(shapes[near], shape)) / shape.area
+    out = []
+    for i, share in sorted(zip(near, shares), key=lambda x: -x[1]):
+        if share < IN_LIEU or len(out) >= limit:
+            break
+        d = json.loads(dets[i]) if dets[i] else {}
+        out.append({"ref": f"lieu_dit:{ids[i]}", "name": cru_case(names[i]), "village": d.get("commune_name"),
+                    "aocs": [a for a in (d.get("aocs") or "").split("; ") if a], "vines": d.get("vines"),
+                    "share": round(float(min(share, 1.0)), 2), **lieu_cru(ids[i])})
+    return out
+
+
+def reset():
+    _tree.cache_clear()
+    _store_containing.cache_clear()
