@@ -14,6 +14,11 @@
 		<meta name="theme-color" content="#f6f1ee" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#1f1c22" media="(prefers-color-scheme: dark)" />
 		<title>WineLib</title>
+		<!-- The maps' tiles: connected to at once, and the base map's TileJSON (lib/vectorBase.ts) asked for while the
+		     app starts. OpenFreeMap can take seconds to answer it cold (11 s seen), the map drawing nothing till then -->
+		<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+		<link rel="preconnect" href="https://tiles.mapterhorn.com" crossorigin />
+		<link rel="preload" href="https://tiles.openfreemap.org/planet" as="fetch" crossorigin="anonymous" />
 		<script>
 			// Apply the saved appearance before first paint (same rules as src/lib/theme.svelte.ts)
 			try {
