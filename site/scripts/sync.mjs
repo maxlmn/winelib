@@ -3,6 +3,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = join(site, '..');
@@ -46,4 +47,17 @@ page(join(app, 'app/mcp_server/README.md'), join(docs, 'mcp.md'), {
 // The screenshots
 rmSync(join(site, 'public', 'screenshots'), { recursive: true, force: true });
 cpSync(join(app, 'screenshots'), join(site, 'public', 'screenshots'), { recursive: true });
+// and as WebP, 1600 px wide at most (the page shows them narrower): a tenth of the PNGs' weight, the home page's
+// screenshots about 1 MB each else
+const shots = join(site, 'public', 'screenshots');
+await Promise.all(
+	readdirSync(shots)
+		.filter((f) => /\.(png|jpg)$/.test(f))
+		.map((f) =>
+			sharp(join(shots, f))
+				.resize({ width: 1600, withoutEnlargement: true })
+				.webp({ quality: 80 })
+				.toFile(join(shots, f.replace(/\.(png|jpg)$/, '.webp')))
+		)
+);
 console.log('sync: guides, about, mcp and screenshots copied from the app');
