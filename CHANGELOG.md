@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Maps start sooner: the tile servers connected to at once and the base map's description asked for while the app
+  starts (OpenFreeMap can take seconds to answer it cold, the map blank till then).
+- The website: its background is a steep vineyard on the map with its relief, not the aerial photo; its screenshots
+  as WebP, about a tenth of the weight.
+
 ## v0.9.4
 
 - Tasting history (producer, region, appellation, grape and vineyard pages): the day's photo sits centred above its wines, as on a place's page, rather than beside them, which squeezed the wines' column.
