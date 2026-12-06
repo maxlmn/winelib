@@ -36,11 +36,10 @@ const note = (await api('/api/tastings')).tastings.find((t) => /Turque/.test(t.c
  * hero: the website's background (its map alone, wide, a JPEG) */
 const SHOTS = [
 	{
-		name: 'hero', path: `/wines/${poyeux.id}`, wait: 3000, hero: true,
+		// a steep vineyard (Côte-Rôtie's La Landonne, else Les Poyeux) on the plain map with its relief, the slopes'
+		// light and shade; the map alone, its legend kept (it names the vineyard)
+		name: 'hero', path: `/wines/${(landonne ?? poyeux).id}`, wait: 3000, hero: true,
 		prep: async (p) => {
-			// the lieux-dits filled in, on IGN's aerial photo; the map alone, its legend kept (it names the vineyard)
-			const b = p.getByRole('button', { name: /Lieux-dits/ }).first(); await b.click(); await b.click();
-			await p.getByRole('button', { name: 'Satellite' }).first().click();
 			await settle(p, 5000);
 			await p.addStyleTag({ content: 'main, .maplibregl-ctrl { visibility: hidden !important }' });
 		}

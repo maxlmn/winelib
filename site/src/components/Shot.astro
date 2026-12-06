@@ -9,7 +9,7 @@ interface Props {
 	single?: boolean;
 	narrow?: boolean;
 }
-const { name, alt, ext = 'png', single = false, narrow = false } = Astro.props;
+const { name, alt, ext = 'webp', single = false, narrow = false } = Astro.props; // WebP: made from the PNGs by scripts/sync.mjs
 const src = (n: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/screenshots/${n}.${ext}`;
 ---
 
