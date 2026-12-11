@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A new logo, the "poured pin": a map pin half filled with wine, in two flat colours, with no outlines. It reads
+  at favicon size, where the outlined glass in a white pin blurred. It has a light and a dark version (in the app, the
+  website and the favicon), and the install icons put it on a dark tile. `app/web/scripts/brand.mjs` draws them all.
 - Maps start sooner: the tile servers connected to at once and the base map's description asked for while the app
   starts (OpenFreeMap can take seconds to answer it cold, the map blank till then).
 - The website: its background is a steep vineyard on the map with its relief, not the aerial photo; its screenshots
