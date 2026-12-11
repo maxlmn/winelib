@@ -11,6 +11,8 @@
   starts (OpenFreeMap can take seconds to answer it cold, the map blank till then).
 - The website: its background is a steep vineyard on the map with its relief, not the aerial photo; its screenshots
   as WebP, about a tenth of the weight.
+- Home on a phone: the vineyard's card no longer opens by itself over the map (it covered it); a tap on the
+  vineyard opens it.
 
 ## v0.9.4
 

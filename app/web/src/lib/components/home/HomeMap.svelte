@@ -139,13 +139,14 @@
 	const apps = $derived(!point && place?.appellations?.features.length ? place.appellations : null);
 	// The focused wine's vineyard (else its appellation) keeps its card open, with the link to its page; a click on
 	// another shape opens that one's instead, ✕ closes it. A producer's or an evening's several shapes: none.
+	// A phone: none either, its card would cover the map; a tap on the vineyard opens it.
 	let picked = $state<Selection | undefined>(undefined); // undefined: the focus's own
 	$effect(() => {
 		void place?.id;
 		picked = undefined;
 	});
 	const focusSelected = $derived.by((): Selection => {
-		if (ofProducer || point) return null;
+		if (ofProducer || point || phone) return null;
 		if (vines) return vines.features.length === 1 ? { kind: 'vineyard', id: vines.features[0].properties.id } : null;
 		return apps?.features.length === 1 ? { kind: 'appellation', id: apps.features[0].properties.id } : null;
 	});
