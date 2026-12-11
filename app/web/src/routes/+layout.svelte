@@ -181,8 +181,10 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		font-weight: 700;
+		font-weight: 600;
 		font-size: 17px;
+		letter-spacing: -0.03em;
+		text-transform: lowercase;
 		padding: 4px 10px 14px;
 		font-family: var(--brand-font);
 		color: var(--text);

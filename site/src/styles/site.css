@@ -111,9 +111,19 @@ html {
 	display: none;
 }
 
-/* The name WineLib as the app sets it: its serif, in the text's colour, beside the mark */
+/* The name winelib as the app sets it: Sora SemiBold (assets/fonts, OFL), in lower case, in the text's colour,
+   beside the mark */
+@font-face {
+	font-family: 'Sora';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('../assets/fonts/sora-600.woff2') format('woff2');
+}
 .site-title {
-	font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-	font-weight: 700;
+	font-family: 'Sora', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	text-transform: lowercase;
 	color: var(--sl-color-white);
 }
