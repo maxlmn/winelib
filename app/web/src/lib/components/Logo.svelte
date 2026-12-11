@@ -1,19 +1,30 @@
 <script lang="ts">
-	/** WineLib's mark: a black wine glass of bordeaux in a white map pin, the same in every palette and theme (white and
-	 * black read on any ground). The same drawing as the favicon and the icons (scripts/brand.mjs draws those). */
+	/** WineLib's mark, the "poured pin": a map pin half filled with wine, the same in every palette. Its light colours
+	 * on a light theme, its dark ones on a dark theme; the gap at the wine's surface is the ground. The same drawing
+	 * as the favicon and the icons (scripts/brand.mjs draws those, with these paths and colours). */
 	let { size = 22 }: { size?: number } = $props();
 </script>
 
 <svg class="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-	<path d="M32 3a21 21 0 0 1 21 21c0 15-21 37-21 37S11 39 11 24A21 21 0 0 1 32 3z" fill="#fff" stroke="#1c1719" stroke-width="2.6" stroke-linejoin="round" />
-	<path d="M24 13h16c0 9-2.6 13.6-8 14.3-5.4-.7-8-5.3-8-14.3z" fill="none" stroke="#1c1719" stroke-width="2.6" stroke-linejoin="round" />
-	<path d="M24.6 19h14.8c-.7 5-3.2 7.6-7.4 8.2-4.2-.6-6.7-3.2-7.4-8.2z" fill="#8e2443" />
-	<path d="M32 27.3V35M27.5 36h9" fill="none" stroke="#1c1719" stroke-width="2.6" stroke-linecap="round" />
+	<path class="top" d="M13.01 24.4A19 19 0 0 1 50.99 24.4Z" />
+	<path class="wine" d="M13.03 26H50.97A19 19 0 0 1 47.95 35.32L32 60 16.05 35.32A19 19 0 0 1 13.03 26Z" />
 </svg>
 
 <style>
 	.logo {
 		flex: none;
 		display: block;
+		--logo-top: #f4d3da;
+		--logo-wine: #7b1e3a;
+	}
+	:global(:root[data-theme='dark']) .logo {
+		--logo-top: #f2c6cf;
+		--logo-wine: #c23b63;
+	}
+	.top {
+		fill: var(--logo-top);
+	}
+	.wine {
+		fill: var(--logo-wine);
 	}
 </style>

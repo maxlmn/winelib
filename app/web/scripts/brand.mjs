@@ -1,6 +1,6 @@
-// WineLib's mark (a black wine glass of bordeaux in a white map pin) and every file drawn from it, so they can't
-// drift apart: the app's favicon and install icons (static/), the website's logo, favicon and touch icon
-// (../../site/). The sidebar's mark is the same drawing in lib/components/Logo.svelte, its wine in the palette's accent.
+// WineLib's mark, the "poured pin" (a geometric map pin half filled with wine), and every file drawn from it, so they
+// can't drift apart: the app's favicon and install icons (static/), the website's logos, favicon and touch icon
+// (../../site/). The sidebar's mark is the same drawing in lib/components/Logo.svelte.
 //   node scripts/brand.mjs        (after changing the drawing or the colours: then commit what it wrote)
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,36 +10,37 @@ import { fileURLToPath } from 'node:url';
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const site = join(web, '..', '..', 'site');
 
-// Three colours: the white pin, the black glass (and the pin's edge), the bordeaux wine (app.css: the bordeaux
-// palette). White and black read on any ground, light or dark: one drawing everywhere.
-const WINE = '#8e2443';
-const PAPER = '#ffffff';
-const INK = '#1c1719';
+// Two colours: the glass's empty top (rosé) and the wine. The thin gap between them is left transparent, so it is the
+// ground's colour. A light and a dark pair: the wine on a light ground is too dark to read on a dark one.
+const LIGHT = { top: '#f4d3da', wine: '#7b1e3a' };
+const DARK = { top: '#f2c6cf', wine: '#c23b63' };
+const TILE = '#1f1c22'; // the install icons' ground: the dark theme's surface (app.html's dark theme-color)
 
-// On a 64 grid: the pin, the glass's bowl, the wine in it, its stem and foot
-export const PIN = 'M32 3a21 21 0 0 1 21 21c0 15-21 37-21 37S11 39 11 24A21 21 0 0 1 32 3z';
-export const BOWL = 'M24 13h16c0 9-2.6 13.6-8 14.3-5.4-.7-8-5.3-8-14.3z';
-export const POUR = 'M24.6 19h14.8c-.7 5-3.2 7.6-7.4 8.2-4.2-.6-6.7-3.2-7.4-8.2z';
-export const STEM = 'M32 27.3V35M27.5 36h9';
+// On a 64 grid: a circle (centre 32,25, radius 19) with tangents to a point at 32,60, cut at the wine's surface.
+// TOP is the circle above y 24.4, WINE the pin below y 26.
+export const TOP = 'M13.01 24.4A19 19 0 0 1 50.99 24.4Z';
+export const WINE = 'M13.03 26H50.97A19 19 0 0 1 47.95 35.32L32 60 16.05 35.32A19 19 0 0 1 13.03 26Z';
 
-const mark = () =>
-	`<path d="${PIN}" fill="${PAPER}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
-	`<path d="${BOWL}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
-	`<path d="${POUR}" fill="${WINE}"/>` +
-	`<path d="${STEM}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+const mark = ({ top, wine }) => `<path class="top" d="${TOP}" fill="${top}"/><path class="wine" d="${WINE}" fill="${wine}"/>`;
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>\n`;
 
-// The favicon and the website's logo, beside its name: the same in light and dark
-writeFileSync(join(web, 'static', 'favicon.svg'), svg(mark()));
-writeFileSync(join(site, 'public', 'favicon.svg'), svg(mark()));
+// The favicon follows the system's light or dark mode (a browser tab's ground follows it)
+const favicon = svg(
+	`<style>@media (prefers-color-scheme: dark){.top{fill:${DARK.top}}.wine{fill:${DARK.wine}}}</style>` + mark(LIGHT)
+);
+writeFileSync(join(web, 'static', 'favicon.svg'), favicon);
+writeFileSync(join(site, 'public', 'favicon.svg'), favicon);
+// The website's logo, beside its name: one for each of its themes (astro.config.mjs)
 mkdirSync(join(site, 'src', 'assets'), { recursive: true });
-writeFileSync(join(site, 'src', 'assets', 'logo.svg'), svg(mark()));
+writeFileSync(join(site, 'src', 'assets', 'logo-light.svg'), svg(mark(LIGHT)));
+writeFileSync(join(site, 'src', 'assets', 'logo-dark.svg'), svg(mark(DARK)));
 
-// Install icons: the pin on a bordeaux tile. A maskable icon keeps the mark inside the middle 80% (the safe zone a
-// phone's mask may crop to); the others fill more of the tile.
+// Install icons: the dark mark on a dark tile. A maskable icon keeps the mark inside the middle 80% (the safe zone a
+// phone's mask may crop to); the others fill more of the tile. The mark sits a little low on its 64 grid (it runs
+// from 6 to 60): nudged up to centre it.
 const tile = (scale) => {
 	const t = (64 - 64 * scale) / 2;
-	return svg(`<rect width="64" height="64" fill="${WINE}"/><g transform="translate(${t} ${t + 64 * scale * 0.02}) scale(${scale})">${mark()}</g>`);
+	return svg(`<rect width="64" height="64" fill="${TILE}"/><g transform="translate(${t} ${t - 1 * scale}) scale(${scale})">${mark(DARK)}</g>`);
 };
 const PNGS = [
 	[join(web, 'static', 'icon-192.png'), 192, tile(0.72)],
@@ -56,4 +57,4 @@ for (const [path, size, body] of PNGS) {
 	await page.screenshot({ path, omitBackground: false, clip: { x: 0, y: 0, width: size, height: size } });
 }
 await browser.close();
-console.log(`favicon.svg, the website's logo and ${PNGS.length} icons written`);
+console.log(`favicon.svg, the website's logos and ${PNGS.length} icons written`);

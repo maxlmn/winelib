@@ -45,6 +45,14 @@
 		<style>
 			/* The first screen, until the app has its data (removed by +layout.svelte): shown after a moment, so a
 			   quick start doesn't flash it */
+			/* The name winelib's typeface: Sora SemiBold, its Latin letters only (fonts/, OFL) */
+			@font-face {
+				font-family: 'Sora';
+				font-style: normal;
+				font-weight: 600;
+				font-display: swap;
+				src: url('%sveltekit.assets%/fonts/sora-600.woff2') format('woff2');
+			}
 			#boot {
 				position: fixed;
 				inset: 0;
@@ -61,7 +69,9 @@
 				margin: 0 auto 4px;
 			}
 			#boot b {
-				font: 700 22px 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+				font: 600 22px 'Sora', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+				letter-spacing: -0.03em;
+				text-transform: lowercase;
 				color: #2a2522;
 			}
 			:root[data-theme='dark'] #boot {
