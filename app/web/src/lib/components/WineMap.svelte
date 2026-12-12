@@ -581,7 +581,7 @@
 			<!-- the cru's badge on the cru's name: "80% in Beaurepaire 1er" -->
 			{#if lieuCru(lieu)}<div class="cru">{lieuCru(lieu)}<CruPin cru={lieu.cru} /></div>{/if}
 			{#if lieu.aocs}<div class="aocs">{lieu.aocs.split('; ').slice(0, 3).join(' · ')}{lieu.aocs.split('; ').length > 3 ? ' …' : ''}</div>{/if}
-			{#if lieu.vines}<div class="muted num">{Math.round(lieu.vines * 100)}% in AOC vines</div>{/if}
+			{#if lieu.vines}<div class="muted num vines">{Math.round(lieu.vines * 100)}% in AOC vines</div>{/if}
 			{#if lieu.vineyard_id}<a class="go" href={links.vineyard(lieu.vineyard_id)} tabindex={lieuPinned ? 0 : -1}>Its page →</a>{/if}
 			{#if lieuAction}
 				<button class="lieu-action" disabled={lieuBusy} tabindex={lieuPinned ? 0 : -1} onclick={() => runLieu(lieu!)}>{lieuBusy ? 'Saving…' : lieuAction.label}</button>
@@ -601,7 +601,7 @@
 				{#if cardLieux.lieu_dit && lieuCru(cardLieux.lieu_dit)}<div class="cru">{lieuCru(cardLieux.lieu_dit)}<CruPin cru={cardLieux.lieu_dit.cru} /></div>{/if}
 				{#if !cardLieux.lieu_dit && cardLieux.lieux.length}<div class="aocs"><span class="muted">Lieu-dit</span> {cardLieux.lieux.map(lieuShare).join(' · ')}</div>{/if}
 				{#if facts?.aocs.length}<div class="aocs">{facts.aocs.slice(0, 3).join(' · ')}{facts.aocs.length > 3 ? ' …' : ''}</div>{/if}
-				{#if facts?.vines}<div class="muted num">{Math.round(facts.vines * 100)}% in AOC vines</div>{/if}
+				{#if facts?.vines}<div class="muted num vines">{Math.round(facts.vines * 100)}% in AOC vines</div>{/if}
 			{/if}
 			{#if card.bottles}<div class="num owned">{card.bottles} btl in cellar · {money(card.value)}</div>{/if}
 			{#if card.tastings}
@@ -643,6 +643,21 @@
 		left: 12px;
 		right: 12px;
 		max-width: none;
+	}
+	/* ...and short, the map being small there: the name, what you have of it and its link, on a line or two (the
+	   rest is on its page) */
+	.hover.low {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 10px;
+		padding: 7px 12px;
+	}
+	.hover.low :is(.kind, .aocs, .vines, .hint) {
+		display: none;
+	}
+	.hover.low :is(.go, .cru, .aocs) {
+		margin-top: 0;
 	}
 	.hover.pinned {
 		pointer-events: auto;
