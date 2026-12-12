@@ -13,6 +13,8 @@
   as WebP, about a tenth of the weight.
 - Home on a phone: the vineyard's card no longer opens by itself over the map (it covered it); a tap on the
   vineyard opens it.
+- A map's card on a phone is a line or two (the name, your bottles and tastings, the link to its page), not a
+  panel over the map.
 
 ## v0.9.4
 
