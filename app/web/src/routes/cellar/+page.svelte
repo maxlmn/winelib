@@ -11,13 +11,12 @@
 	import ShelfMap from '#lib/components/ShelfMap.svelte';
 	import VintageHeatmap from '#lib/components/VintageHeatmap.svelte';
 	import PriceChanges from '#lib/components/cellar/PriceChanges.svelte';
-	import BordeauxIndex from '#lib/components/cellar/BordeauxIndex.svelte';
 	import { FALLBACK_REGION, TYPE_COLORS } from '#lib/colors.ts';
 	import { activeCount, emptyFilters, filterLocations, filterWines, fromParams, grapeOptions, options, styleOptions, toParams, totals } from '#lib/filters.ts';
 	import type { Filters, ListKey } from '#lib/filters.ts';
 	import Change from '#lib/components/Change.svelte';
 	import { inCurrency, pct, today } from '#lib/format.ts';
-	import { appSettings, configured } from '#lib/settings.svelte.ts';
+	import { appSettings } from '#lib/settings.svelte.ts';
 	import { links } from '#lib/links.ts';
 
 	let { data } = $props();
@@ -27,9 +26,8 @@
 		{ id: 'list', label: 'List' },
 		{ id: 'shelves', label: 'Shelf map' },
 		{ id: 'vintages', label: 'Vintages' },
-		{ id: 'prices', label: 'Price changes' },
-		{ id: 'bi', label: 'Bordeaux Index', when: 'bordeaux_index' }
-	].filter((v) => !v.when || configured(v.when)); // an integration's tab: only when it's set up
+		{ id: 'prices', label: 'Price changes' }
+	];
 
 	const all = $derived(data.cellar.bottles);
 	const filters = $derived(fromParams(page.url.searchParams));
@@ -246,8 +244,6 @@
 				<h3 class="sub-h">In {filters.loc.join(', ')}</h3>
 				<CellarTable bottles={shown} regionColors={data.regionColors} />
 			{/if}
-		{:else if view === 'bi'}
-			<BordeauxIndex />
 		{:else if shown.length === 0}
 			<p class="muted">No bottles match these filters.</p>
 		{:else if view === 'cards'}

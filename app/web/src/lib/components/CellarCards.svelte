@@ -12,8 +12,9 @@
 	import { FALLBACK_REGION, TYPE_COLORS } from '#lib/colors.ts';
 	import { links } from '#lib/links.ts';
 	import { money, plural, symbol } from '#lib/format.ts';
-	import { appSettings, groupOrder } from '#lib/settings.svelte.ts';
+	import { appSettings, configured, groupOrder } from '#lib/settings.svelte.ts';
 	import { colorSection } from '#lib/wineList.ts';
+	import BiCard from '#lib/components/cellar/BiCard.svelte';
 
 	let {
 		bottles,
@@ -98,6 +99,7 @@
 					redQty: reds.reduce((n, b) => n + b.qty, 0),
 					otherQty: others.reduce((n, b) => n + b.qty, 0),
 					sections: sectioned(sorted),
+					bi: holdsBi(list),
 					// the rack in the list's order: a colour's bottles together, a region's within it
 					strip: sorted
 				};
@@ -105,6 +107,9 @@
 	});
 
 	const regionColor = (r: string) => regionColors[r] ?? FALLBACK_REGION;
+	// The card holding your Bordeaux Index bottles (a location containing Settings' BI location) shows BI's line
+	const biKey = $derived(configured('bordeaux_index') && !plain ? appSettings.bi_location.trim().toLowerCase() : '');
+	const holdsBi = (list: Bottle[]) => !!biKey && list.some((b) => (b.location ?? '').toLowerCase().includes(biKey));
 
 	// A card's strip: a pip per bottle; hovering one lights its line in the list (and points at its wine)
 	let hot = $state<Pip['key'] | null>(null);
@@ -185,6 +190,7 @@
 				/>
 			{/if}
 		</summary>
+		{#if c.bi}<BiCard />{/if}
 		{#if plain}
 			<div class="columns">{@render wineList(null, [...c.reds, ...c.others], c.qty, '')}</div>
 		{:else}

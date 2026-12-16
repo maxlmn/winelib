@@ -80,7 +80,7 @@ def bordeaux_index(refresh: bool = False, session: Session = Depends(get_session
     lines = []
     for line in parsed:
         # BI's valuation: the last trade, else the best bid, else (neither) what you paid. Only a last trade
-        # prices the app's bottles (bi.quotes, apply_values)
+        # prices the app's bottles (bi.quotes: the market-price update)
         unit = line["unit"] or line["cost"]
         line["basis"] = "last" if line["last"] else "bid" if line["bid"] else "cost" if line["cost"] else None
         line["value"] = round(unit * line["bottles"], 2) if unit else None
@@ -130,48 +130,15 @@ def use_lwin(body: UseLwin, session: Session = Depends(get_session)):
     return {"wine_id": wine.id, "old": old, "lwin": wine.lwin}
 
 
-class ApplyValues(BaseModel):
-    commit: bool = False
-
-
-@router.post("/api/bordeaux-index/apply-values")
-def apply_values(body: ApplyValues, session: Session = Depends(get_session)):
-    """BI's last trade per bottle as the market price of the app's bottles each BI line matched, in each bottle's
-    currency (lines without a trade are left out): {"changes": [...], "saved"}. A preview unless commit."""
-    from datetime import datetime
-
+@router.get("/api/bordeaux-index/wine/{wine_id}")
+def bordeaux_index_wine(wine_id: int, session: Session = Depends(get_session)):
+    """The BI lines holding this wine's bottles (its page's Bordeaux Index block): {"available", "error", "fetched",
+    "lines"}, each as in the portfolio view (bid, offer, last trade, cost per bottle in GBP, the app's side)."""
     from db import Bottle
-    from tasks import update_market_prices as prices
+    ids = {b for (b,) in session.query(Bottle.id).filter(Bottle.wine_id == wine_id)}
     view = bordeaux_index(refresh=False, session=session)
-    if view.get("error") or not view.get("available"):
-        raise HTTPException(503, view.get("error") or "No Bordeaux Index login")
-    rates = prices.exchange_rates(session)
-    changes, missing = {}, set()
-    for line in view["lines"]:
-        if line["basis"] != "last" or not line["last"] or not line["app"]["bottle_ids"]:
-            continue
-        unit_gbp = line["last"]
-        for bottle_id in line["app"]["bottle_ids"]:
-            b = session.get(Bottle, bottle_id)
-            currency = (b.currency or settings.current.currency).upper()
-            if currency != "GBP" and ("GBP" not in rates or currency not in rates):
-                missing.add(currency)
-                continue
-            new = unit_gbp if currency == "GBP" else unit_gbp * rates["GBP"] / rates[currency]
-            changes[bottle_id] = {"bottle_id": bottle_id, "wine": " ".join(
-                x for x in (b.wine.producer.name, b.wine.cuvee or "", b.wine.vintage or "") if x),
-                "region": b.wine.region_obj.name if b.wine.region_obj else None, "color": b.wine.type, "format": b.bottle_size,
-                "qty": b.qty, "currency": currency, "old": b.last_price, "new": round(new, 2), "basis": line["basis"],
-                "assortment": line["app"]["match"] == "assortment"}
-    if body.commit:
-        now = datetime.now()
-        for c in changes.values():
-            b = session.get(Bottle, c["bottle_id"])
-            b.last_price, b.last_price_date, b.last_price_source = c["new"], now, "Bordeaux Index"
-        session.commit()
-    return {"changes": sorted(changes.values(), key=lambda c: c["wine"]), "saved": len(changes) if body.commit else 0,
-            "missing_rates": sorted(missing)}
-
+    lines = [l for l in view["lines"] if ids & set(l["app"]["bottle_ids"])]
+    return {"available": view["available"], "error": view["error"], "fetched": view.get("fetched"), "lines": lines}
 
 
 # --- BI lines the app doesn't hold: added to the cellar ---------------------------------------

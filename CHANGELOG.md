@@ -15,6 +15,11 @@
   vineyard opens it.
 - A map's card on a phone is a line or two (the name, your bottles and tastings, the link to its page), not a
   panel over the map.
+- Bordeaux Index: no tab of its own on the Cellar page. The storage card holding your BI bottles shows BI's
+  valuation of them against yours, and what doesn't match (BI lines not in the app, with "Add to the cellar";
+  bottles BI doesn't list; wines matched by name). A wine's page shows BI's bid, offer, last trade and your cost
+  for its bottles there, with "Use BI's LWIN" when the LWINs differ. "Use BI last trades as market prices" is
+  gone: the market-price update already does it.
 
 ## v0.9.4
 

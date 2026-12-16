@@ -21,9 +21,10 @@
 	import ActionMenu from '#lib/components/ActionMenu.svelte';
 	import ListsPanel from './ListsPanel.svelte';
 	import WineLabel from './WineLabel.svelte';
-	import { appSettings } from '#lib/settings.svelte.ts';
+	import { appSettings, configured } from '#lib/settings.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import BottleCard from './BottleCard.svelte';
+	import BiQuote from './BiQuote.svelte';
 	import type { BottleDetail } from '#lib/api/details.ts';
 
 	interface Props {
@@ -73,6 +74,11 @@
 	const cellarHere = $derived(wine.cellar.filter((b) => b.wine_id === wine.id));
 	const tastingsHere = $derived(wine.tastings.filter((t) => t.wine_id === wine.id));
 	const cellar = $derived(allVintages ? wine.cellar : cellarHere);
+	// bottles of it held at Bordeaux Index (Settings' BI location): BI's market for them under its cellar
+	const atBi = $derived.by(() => {
+		const key = appSettings.bi_location.trim().toLowerCase();
+		return configured('bordeaux_index') && !!key && cellarHere.some((b) => (b.location ?? '').toLowerCase().includes(key));
+	});
 	const tastings = $derived(allVintages ? wine.tastings : tastingsHere);
 
 	const inCellar = $derived(wine.vintages.filter((v) => v.bottles));
@@ -297,6 +303,7 @@
 				{regionColors}
 				empty={allVintages ? 'No bottles of any vintage in stock.' : 'No bottles of this vintage in stock.'}
 			/>
+			{#if atBi}<BiQuote wineId={wine.id} />{/if}
 		{:else}
 			<TastingHistory
 				{tastings}
