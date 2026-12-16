@@ -20,6 +20,8 @@
   bottles BI doesn't list; wines matched by name). A wine's page shows BI's bid, offer, last trade and your cost
   for its bottles there, with "Use BI's LWIN" when the LWINs differ. "Use BI last trades as market prices" is
   gone: the market-price update already does it.
+- A wine's Bordeaux Index block shows BI's valuation of its bottles there (and its basis: the last trade, else the
+  best bid, else your cost) next to yours: its share of the storage card's totals.
 
 ## v0.9.4
 
