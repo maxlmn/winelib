@@ -69,6 +69,12 @@
 	// Your score (100-point): a slider, empty until you move it
 	let rating = $state<number | null>(t?.rating ?? null);
 	let glasses = $state<number | null>(t ? t.glasses : 1);
+	// halves up to 6; a tasting saved with more keeps its count reachable
+	const glassesMax = Math.max(6, Math.ceil((t?.glasses ?? 0) * 2) / 2);
+	const halves = (n: number) => {
+		const whole = Math.floor(n);
+		return n - whole >= 0.5 ? (whole ? `${whole}½` : '½') : `${whole}`;
+	};
 	let sequence = $state<number | null>(t ? t.sequence : 1);
 	let photo = $state({ file: null as File | null, remove: false });
 	// New notes take the next slot in that evening's line-up, until the order is typed by hand
@@ -241,17 +247,28 @@
 				</div>
 			</Field>
 			<Field label="Glasses" for="t-glasses" error={errors.glasses}>
-				<input id="t-glasses" type="number" min="0" step="0.5" value={glasses ?? ''} oninput={(e) => (glasses = num(e.currentTarget.value))} />
+				<div class="score">
+					<input id="t-glasses" type="range" min="0" max={glassesMax} step="0.5" value={glasses ?? 0}
+						class:unset={glasses === null} oninput={(e) => (glasses = +e.currentTarget.value)} />
+					<span class="score-value num glasses-value" class:none={glasses === null}>{glasses === null ? 'Not said' : halves(glasses)}</span>
+				</div>
 			</Field>
 			<Field label="Sequence" for="t-seq" hint={sequenceHint} error={errors.sequence}>
-				<input
-					id="t-seq"
-					type="number"
-					min="0"
-					step="1"
-					value={sequence ?? ''}
-					oninput={(e) => ((sequenceTouched = true), (sequence = num(e.currentTarget.value)))}
-				/>
+				<div class="stepper">
+					<button type="button" aria-label="Earlier in the evening" disabled={(sequence ?? 0) <= 0}
+						onclick={() => ((sequenceTouched = true), (sequence = Math.max(0, (sequence ?? 1) - 1)))}>−</button>
+					<input
+						id="t-seq"
+						type="number"
+						inputmode="numeric"
+						min="0"
+						step="1"
+						value={sequence ?? ''}
+						oninput={(e) => ((sequenceTouched = true), (sequence = num(e.currentTarget.value)))}
+					/>
+					<button type="button" aria-label="Later in the evening"
+						onclick={() => ((sequenceTouched = true), (sequence = (sequence ?? 0) + 1))}>+</button>
+				</div>
 			</Field>
 			<Field label="Style" for="t-styles" span hint="The wine as you found it: shown on its page, and filters the cellar">
 				<TagPicker id="t-styles" bind:value={styles} suggestions={styleWords} />
@@ -347,6 +364,53 @@
 		font-weight: 700;
 		color: var(--accent);
 		text-align: right;
+	}
+	/* the order in the evening: typed, or a step either way */
+	.stepper {
+		display: flex;
+		align-items: stretch;
+		max-width: 11em;
+	}
+	.stepper input {
+		flex: 1;
+		min-width: 0;
+		text-align: center;
+		border-radius: 0;
+		-moz-appearance: textfield;
+		appearance: textfield;
+	}
+	.stepper input::-webkit-inner-spin-button,
+	.stepper input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.stepper button {
+		width: 2.4em;
+		flex: none;
+		font-size: 17px;
+		line-height: 1;
+		color: var(--text);
+		background: var(--surface-2, var(--bg));
+		border: 1px solid var(--border);
+		cursor: pointer;
+	}
+	.stepper button:first-child {
+		border-radius: 8px 0 0 8px;
+		border-right: 0;
+	}
+	.stepper button:last-child {
+		border-radius: 0 8px 8px 0;
+		border-left: 0;
+	}
+	.stepper button:hover:not(:disabled) {
+		color: var(--accent);
+	}
+	.stepper button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.glasses-value {
+		min-width: 2em;
 	}
 	.stock {
 		margin: 10px 0 0;
