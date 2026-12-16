@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { tell } from '#lib/ask.svelte.ts';
-	import { gbp } from '#lib/format.ts';
+	import Change from '#lib/components/Change.svelte';
+	import { gbp, pct } from '#lib/format.ts';
 
 	/** The wine's bottles held at Bordeaux Index (Settings › Bordeaux Index location): BI's market for them, per bottle in
 	 * GBP (GET /api/bordeaux-index/wine/{id}). A line matched by name only offers to take BI's LWIN. */
@@ -10,7 +11,9 @@
 	type Line = {
 		ref: string; name: string; vintage: string; pack: number; size: string; bottles: number; url: string | null; lwin: string | null;
 		cost: number | null; bid: number | null; offer: number | null; last: number | null; last_date: string | null;
-		app: { match: 'lwin' | 'name' | 'assortment' | null; fix: [number, string][] };
+		/** BI's valuation of the line (what the storage card's total adds up): `basis` per bottle times its bottles */
+		value: number | null; basis: 'last' | 'bid' | 'cost' | null;
+		app: { bottles: number; value: number; match: 'lwin' | 'name' | 'assortment' | null; fix: [number, string][] };
 	};
 	let lines = $state<Line[]>([]);
 	let error = $state<string | null>(null);
@@ -47,6 +50,7 @@
 			fixing = false;
 		}
 	}
+	const BASIS = { last: 'last trade', bid: 'best bid, no trade yet', cost: 'your cost, no trade or bid' };
 	const day = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 </script>
 
@@ -67,6 +71,16 @@
 				<div><dt>Last trade</dt><dd>{gbp(l.last)}{#if l.last_date}<span class="muted small when">{day(l.last_date)}</span>{/if}</dd></div>
 				<div><dt>Your cost</dt><dd>{gbp(l.cost)}</dd></div>
 			</dl>
+			<!-- the line's share of the storage card's two valuations: BI's, and yours (the bottles' market prices) -->
+			{#if l.value != null}
+				<div class="values num">
+					<span><span class="muted small">BI’s valuation</span> <b>{gbp(l.value)}</b> <span class="muted small">{l.bottles} × {l.basis ? BASIS[l.basis] : ''}</span></span>
+					{#if l.app.bottles}
+						<span><span class="muted small">Your valuation</span> <b>{gbp(l.app.value)}</b>{#if l.app.bottles !== l.bottles} <span class="muted small">{l.app.bottles} bottles</span>{/if}</span>
+						{#if l.value && l.app.bottles === l.bottles}<span title="Your valuation against BI’s"><Change value={pct(l.value, l.app.value)} /></span>{/if}
+					{/if}
+				</div>
+			{/if}
 			{#if l.app.match === 'name' && l.lwin}
 				<p class="small fix">
 					Matched by name: BI files it under LWIN {l.lwin}.
@@ -115,6 +129,15 @@
 	dd {
 		margin: 0;
 		font-weight: 600;
+	}
+	.values {
+		display: flex;
+		align-items: baseline;
+		gap: 6px 18px;
+		flex-wrap: wrap;
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid var(--border);
 	}
 	.when {
 		margin-left: 6px;
