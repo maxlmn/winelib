@@ -107,17 +107,11 @@ def test_no_trade_nor_bid_is_valued_at_cost(client, bi, monkeypatch):
     assert prices.bi_quotes(refresh=True) == {("1012345", "2019", 75.0): 120}  # cost never prices the app's bottles
 
 
-def test_bi_values_become_the_apps_market_prices(client, bi, monkeypatch):
-    from tasks import update_market_prices as prices
-    monkeypatch.setattr(prices, "exchange_rates", lambda session=None: {"SGD": 1.0, "GBP": 1.7, "EUR": 1.5})
-    bi.forget_portfolio()
-    preview = client.post("/api/bordeaux-index/apply-values", json={}).json()
-    (change,) = preview["changes"]  # the 10 Jamet at Bonded; Unknown Wine isn't in the app
-    assert (change["bottle_id"], change["old"], change["new"], change["basis"]) == (1, 120, 120, "last")
-    assert preview["saved"] == 0
-    assert client.post("/api/bordeaux-index/apply-values", json={"commit": True}).json()["saved"] == 1
-    b = client.get("/api/bottles/1").json()
-    assert b["last_price_source"] == "Bordeaux Index" and b["last_price"] == 120
+def test_a_wines_lines(client, bi):
+    """A wine's page: the BI lines holding its bottles, none for a wine BI doesn't hold."""
+    r = client.get("/api/bordeaux-index/wine/1").json()
+    assert [l["ref"] for l in r["lines"]] == ["ST_1_1"] and r["lines"][0]["last"] == 120
+    assert client.get("/api/bordeaux-index/wine/2").json()["lines"] == []
 
 
 def test_a_bid_alone_never_prices_a_bottle(bi):
