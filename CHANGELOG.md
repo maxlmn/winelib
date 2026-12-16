@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.5
 
 - A new logo, the "poured pin": a map pin half filled with wine, in two flat colours, with no outlines. It reads
   at favicon size, where the outlined glass in a white pin blurred. It has a light and a dark version (in the app, the
@@ -22,6 +22,8 @@
   gone: the market-price update already does it.
 - A wine's Bordeaux Index block shows BI's valuation of its bottles there (and its basis: the last trade, else the
   best bid, else your cost) next to yours: its share of the storage card's totals.
+- The tasting form's glasses: a slider in halves from none to 6 ("1½"), like the score's, not a number box.
+- The tasting form's sequence (the order in the evening): − and + on either side of the number, which can still be typed.
 
 ## v0.9.4
 
