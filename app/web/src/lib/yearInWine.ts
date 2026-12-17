@@ -232,43 +232,56 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 	};
 }
 
-const VINTAGE_COLS = 24; // the most recent, one each; older ones in one column
-
-/** Vintages as columns: the latest two dozen one each, the older in one ("Older"), non-vintage last ("NV"); in a
- * column the wines by region (the year's order), stacked from the foot. Where each wine goes, the labels, figures. */
+/** Vintages, every one: a column each, oldest to newest, then non-vintage ("NV"). To fit them all at one dot size,
+ * a column is capped in height and grows sideways instead: a vintage drunk often makes a wider column (its dots
+ * read as an area). The dot is the largest that fits the lot in the width. Where vintages skip years, a wider gap.
+ * In a column the wines by region (the year's order), filled from the foot. Where each wine goes, labels, figures. */
 function vintageColumns(list: YearItem[], regionOrder: Map<YearItem, number>, width: number) {
 	const yearOf = (t: YearItem) => {
 		const v = (t.vintage ?? '').slice(0, 4);
 		return /^\d{4}$/.test(v) ? +v : null;
 	};
 	const years = list.map(yearOf).filter((y): y is number => y !== null).sort((a, b) => a - b);
-	const newest = years.at(-1) ?? new Date().getFullYear();
-	const first = Math.max(years[0] ?? newest, newest - VINTAGE_COLS + 1);
-	const older = years.some((y) => y < first);
+	const distinct = [...new Set(years)];
 	const nv = list.length - years.length;
-	const labels = [...(older ? ['Older'] : []), ...Array.from({ length: newest - first + 1 }, (_, i) => String(first + i)), ...(nv ? ['NV'] : [])];
-	const colOf = (t: YearItem) => {
-		const y = yearOf(t);
-		return y === null ? labels.length - 1 : y < first ? 0 : y - first + (older ? 1 : 0);
-	};
-	const C = labels.length;
-	const gap = C > 16 ? 4 : 8;
-	const colW = (width - (C - 1) * gap) / C;
+	const labels = [...distinct.map(String), ...(nv ? ['NV'] : [])];
+	const index = new Map(distinct.map((y, i) => [y, i]));
 	const cols = labels.map(() => [] as YearItem[]);
-	for (const t of list) cols[colOf(t)].push(t);
+	for (const t of list) {
+		const y = yearOf(t);
+		cols[y === null ? labels.length - 1 : index.get(y)!].push(t);
+	}
 	for (const c of cols) c.sort((a, b) => regionOrder.get(a)! - regionOrder.get(b)!);
-	const tallest = Math.max(1, ...cols.map((c) => c.length));
+	// the gap before each column: a skip in the years (or before NV) a wider one
+	// (by the dot's size: a wide column needs room either side to read as one)
+	const skips = labels.map((l, i) => i > 0 && (l === 'NV' || +l - +labels[i - 1] > 1));
+	const gapsAt = (p: number) => labels.map((_, i) => (i === 0 ? 0 : p * 0.55 + (skips[i] ? 10 : 0)));
+	const total = (p: number) => across(p).reduce((a, b) => a + b, 0) * p + gapsAt(p).reduce((a, b) => a + b, 0);
 	const height = BOTTOM - TOP - 130; // under it: the years, then the figures
-	let p = 64;
-	while (p > 3 && Math.ceil(tallest / Math.max(1, Math.floor(colW / p))) * p > height) p -= 0.25;
-	const k = Math.max(1, Math.floor(colW / p));
+	const across = (p: number) => {
+		const rows = Math.max(1, Math.floor(height / p));
+		return cols.map((c) => Math.max(1, Math.ceil(c.length / rows)));
+	};
+	let p = 48;
+	while (p > 3 && total(p) > width) p -= 0.25;
+	const ks = across(p);
+	const gaps = gapsAt(p);
+	const used = total(p);
 	const base = TOP + height;
-	const colX = (c: number) => PAD + c * (colW + gap) + (colW - k * p) / 2;
+	const xs: number[] = []; // each column's left edge
+	let cx = PAD + (width - used) / 2;
+	ks.forEach((k, i) => {
+		cx += gaps[i];
+		xs.push(cx);
+		cx += k * p;
+	});
 	const at = new Map<YearItem, { bx: number; by: number; rb: number; order: number }>();
 	let order = 0;
-	cols.forEach((c, ci) =>
-		c.forEach((t, j) => at.set(t, { bx: colX(ci) + (j % k) * p + p / 2, by: base - Math.floor(j / k) * p - p / 2, rb: p * 0.42, order: order++ }))
-	);
+	cols.forEach((c, ci) => {
+		// fill row by row, as wide as the column
+		const k = ks[ci];
+		c.forEach((t, j) => at.set(t, { bx: xs[ci] + (j % k) * p + p / 2, by: base - Math.floor(j / k) * p - p / 2, rb: p * 0.42, order: order++ }));
+	});
 	// the figures: the oldest, the most drunk, the median vintage, the non-vintage
 	const counts = new Map<number, number>();
 	for (const y of years) counts.set(y, (counts.get(y) ?? 0) + 1);
@@ -279,17 +292,18 @@ function vintageColumns(list: YearItem[], regionOrder: Map<YearItem, number>, wi
 		years.length ? `median ${years[Math.floor(years.length / 2)]}` : '',
 		nv ? `${nv} NV` : ''
 	].filter(Boolean).join(' · ');
-	// labels where they don't touch: Older and NV first, then every five years, then the first and the last vintage
-	const x = (i: number) => PAD + i * (colW + gap) + colW / 2;
+	// labels where they don't touch: NV, the oldest and newest, every fifth year, the first after a skip, the rest
+	const x = (i: number) => xs[i] + (ks[i] * p) / 2;
 	const wide = (l: string) => l.length * 11.5;
-	const rank = (l: string, i: number) => (!/^\d/.test(l) ? 0 : +l % 5 === 0 ? 1 : i === (older ? 1 : 0) || +l === newest ? 2 : 9);
+	const last = distinct.length - 1;
+	const rank = (l: string, i: number) =>
+		l === 'NV' || i === 0 ? 0 : i === last ? 1 : +l % 5 === 0 ? 2 : skips[i] ? 3 : 4;
 	const kept: number[] = [];
 	labels
-		.map((l, i) => i)
-		.filter((i) => rank(labels[i], i) < 9)
-		.sort((a, b) => rank(labels[a], a) - rank(labels[b], b))
+		.map((_, i) => i)
+		.sort((a, b) => rank(labels[a], a) - rank(labels[b], b) || a - b)
 		.forEach((i) => {
-			if (kept.every((j) => Math.abs(x(i) - x(j)) > (wide(labels[i]) + wide(labels[j])) / 2 + 10)) kept.push(i);
+			if (kept.every((j) => Math.abs(x(i) - x(j)) > (wide(labels[i]) + wide(labels[j])) / 2 + 8)) kept.push(i);
 		});
 	return {
 		at,
