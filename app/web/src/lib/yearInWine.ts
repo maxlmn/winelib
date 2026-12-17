@@ -106,9 +106,8 @@ const SETTLED = MOVE_AT + STAGGER + MOVE;
 const MOVE2_AT = SETTLED + 2.6;
 const SETTLED2 = MOVE2_AT + STAGGER + MOVE;
 const END = 3.2;
-// the vintages' video starts where the regions' ends, on the settled mosaic: no months
-const VINT_FROM = SETTLED + 0.2;
-export const duration = (L: YearLayout) => (L.vint ? SETTLED2 - VINT_FROM : SETTLED) + END;
+// vintages: one continuous video, by month, by region (the regions' view, whole), then by vintage
+export const duration = (L: YearLayout) => (L.vint ? SETTLED2 : SETTLED) + END;
 
 const TOP = 250; // the dots' area, under the title
 const BOTTOM = H - 150; // above the mark
@@ -573,7 +572,6 @@ function restaurantLegend(ctx: CanvasRenderingContext2D, L: YearLayout, p: Palet
 
 /** The picture at time t (seconds); past the end, the settled mosaic. */
 export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, theme: Theme) {
-	if (L.vint) t += VINT_FROM;
 	const p = palette(theme);
 	const kit = KITS[L.kind];
 	ctx.globalAlpha = 1;
