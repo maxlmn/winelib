@@ -20,7 +20,7 @@ const LEGEND_ROWS = 6; // per column, two columns; the rest summed up
 const UNKNOWN = '\u0000unknown';
 
 export type Theme = 'light' | 'dark';
-export type Kind = 'wine' | 'restaurants';
+export type Kind = 'wine' | 'vintages' | 'restaurants';
 
 /** One dot: a wine tasted, or a meal at a restaurant */
 export interface YearItem {
@@ -32,6 +32,8 @@ export interface YearItem {
 	color?: string | null;
 	/** the restaurant's Michelin stars */
 	stars?: number;
+	/** a wine's vintage ("2019", "NV", "NV - 2022") */
+	vintage?: string;
 	/** a meal's restaurant (its id) and name: its meals become one circle, sized by them */
 	place?: string;
 	name?: string;
@@ -46,6 +48,7 @@ interface Kit {
 }
 const KITS: Record<Kind, Kit> = {
 	wine: { title: 'in wine', unit: ['wine', 'wines'], groups: ['region', 'regions'], unknown: 'Region unknown', label: regionLabel },
+	vintages: { title: 'in wine', unit: ['wine', 'wines'], groups: ['vintage', 'vintages'], unknown: 'Region unknown', label: regionLabel },
 	restaurants: { title: 'in restaurants', unit: ['meal', 'meals'], groups: ['country', 'countries'], unknown: 'Country unknown', label: (g) => g }
 };
 // a country's colour: by its rank in the year (the legend's), the rest a quiet grey
@@ -87,6 +90,8 @@ export interface YearLayout {
 	/** restaurants: the ranked ones, by meals */
 	ranked: Bubble[];
 	rankY: number;
+	/** vintages: the columns' labels, the axis, the line of figures under it */
+	vint: { cols: { x: number; label: string }[]; axisY: number; stats: string; vintages: number } | null;
 }
 
 // the timeline, in seconds
@@ -125,7 +130,7 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 	const fillOf = new Map<string, string>(
 		groups.map(([g], i) => [
 			g,
-			g === UNKNOWN ? FALLBACK_REGION : kind === 'wine' ? (regionColor(g) ?? FALLBACK_REGION) : i < named ? COUNTRY_COLORS[i % COUNTRY_COLORS.length] : REST
+			g === UNKNOWN ? FALLBACK_REGION : kind !== 'restaurants' ? (regionColor(g) ?? FALLBACK_REGION) : i < named ? COUNTRY_COLORS[i % COUNTRY_COLORS.length] : REST
 		])
 	);
 	const starred = [1, 2, 3].map((s) => list.filter((t) => (t.stars ?? 0) === s).length);
@@ -167,6 +172,7 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 
 	const order = new Map<YearItem, number>();
 	groups.flatMap(([, ts]) => ts).forEach((t, i) => order.set(t, i));
+	const vint = kind === 'vintages' ? vintageColumns(list, order, width) : null;
 
 	const dots: Dot[] = list.map((t, i) => {
 		const m = +t.date.slice(5, 7) - 1;
@@ -174,16 +180,18 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 		const b = order.get(t)!;
 		return {
 			fill: fillOf.get(t.group || UNKNOWN)!,
-			cork: kind === 'wine' ? (t.color ? typeColor(t.color) : 'rgba(0,0,0,0.18)') : null,
+			cork: kind !== 'restaurants' ? (t.color ? typeColor(t.color) : 'rgba(0,0,0,0.18)') : null,
 			stars: t.stars ?? 0,
 			date: t.date,
 			ax: monthX(m) + (j % k) * pitch + pitch / 2,
 			ay: baseA - Math.floor(j / k) * pitch - pitch / 2,
 			...(packed
 				? (({ x, y, r, rank }) => ({ bx: PAD + x, by: topB + y, rb: r, ranked: !!rank }))(packed.at.get(t.place ?? '')!)
+				: vint
+				? vint.at.get(t)!
 				: { bx: left + (b % cols) * pitchB + pitchB / 2, by: topB + Math.floor(b / cols) * pitchB + pitchB / 2, rb: pitchB * 0.42 }),
 			appear: APPEAR[0] + ((APPEAR[1] - APPEAR[0]) * i) / Math.max(1, n),
-			move: MOVE_AT + (STAGGER * b) / Math.max(1, n)
+			move: MOVE_AT + (STAGGER * (vint ? vint.at.get(t)!.order : b)) / Math.max(1, n)
 		};
 	});
 
@@ -213,7 +221,76 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 		],
 		legendY: topB + blockH + 46,
 		ranked: packed ? packed.bubbles.filter((u) => u.rank).sort((a, b) => a.rank! - b.rank!).map((u) => ({ ...u, x: PAD + u.x, y: topB + u.y })) : [],
-		rankY: topB + blockH + 46 + chipRows * 40 + 18
+		rankY: topB + blockH + 46 + chipRows * 40 + 18,
+		vint: vint && { cols: vint.cols, axisY: vint.axisY, stats: vint.stats, vintages: vint.vintages }
+	};
+}
+
+const VINTAGE_COLS = 24; // the most recent, one each; older ones in one column
+
+/** Vintages as columns: the latest two dozen one each, the older in one ("Older"), non-vintage last ("NV"); in a
+ * column the wines by region (the year's order), stacked from the foot. Where each wine goes, the labels, figures. */
+function vintageColumns(list: YearItem[], regionOrder: Map<YearItem, number>, width: number) {
+	const yearOf = (t: YearItem) => {
+		const v = (t.vintage ?? '').slice(0, 4);
+		return /^\d{4}$/.test(v) ? +v : null;
+	};
+	const years = list.map(yearOf).filter((y): y is number => y !== null).sort((a, b) => a - b);
+	const newest = years.at(-1) ?? new Date().getFullYear();
+	const first = Math.max(years[0] ?? newest, newest - VINTAGE_COLS + 1);
+	const older = years.some((y) => y < first);
+	const nv = list.length - years.length;
+	const labels = [...(older ? ['Older'] : []), ...Array.from({ length: newest - first + 1 }, (_, i) => String(first + i)), ...(nv ? ['NV'] : [])];
+	const colOf = (t: YearItem) => {
+		const y = yearOf(t);
+		return y === null ? labels.length - 1 : y < first ? 0 : y - first + (older ? 1 : 0);
+	};
+	const C = labels.length;
+	const gap = C > 16 ? 4 : 8;
+	const colW = (width - (C - 1) * gap) / C;
+	const cols = labels.map(() => [] as YearItem[]);
+	for (const t of list) cols[colOf(t)].push(t);
+	for (const c of cols) c.sort((a, b) => regionOrder.get(a)! - regionOrder.get(b)!);
+	const tallest = Math.max(1, ...cols.map((c) => c.length));
+	const height = BOTTOM - TOP - 130; // under it: the years, then the figures
+	let p = 64;
+	while (p > 3 && Math.ceil(tallest / Math.max(1, Math.floor(colW / p))) * p > height) p -= 0.25;
+	const k = Math.max(1, Math.floor(colW / p));
+	const base = TOP + height;
+	const colX = (c: number) => PAD + c * (colW + gap) + (colW - k * p) / 2;
+	const at = new Map<YearItem, { bx: number; by: number; rb: number; order: number }>();
+	let order = 0;
+	cols.forEach((c, ci) =>
+		c.forEach((t, j) => at.set(t, { bx: colX(ci) + (j % k) * p + p / 2, by: base - Math.floor(j / k) * p - p / 2, rb: p * 0.42, order: order++ }))
+	);
+	// the figures: the oldest, the most drunk, the median vintage, the non-vintage
+	const counts = new Map<number, number>();
+	for (const y of years) counts.set(y, (counts.get(y) ?? 0) + 1);
+	const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+	const stats = [
+		years.length ? `Oldest ${years[0]}` : '',
+		top ? `most drunk ${top[0]} (${top[1]})` : '',
+		years.length ? `median ${years[Math.floor(years.length / 2)]}` : '',
+		nv ? `${nv} NV` : ''
+	].filter(Boolean).join(' · ');
+	// labels where they don't touch: Older and NV first, then every five years, then the first and the last vintage
+	const x = (i: number) => PAD + i * (colW + gap) + colW / 2;
+	const wide = (l: string) => l.length * 11.5;
+	const rank = (l: string, i: number) => (!/^\d/.test(l) ? 0 : +l % 5 === 0 ? 1 : i === (older ? 1 : 0) || +l === newest ? 2 : 9);
+	const kept: number[] = [];
+	labels
+		.map((l, i) => i)
+		.filter((i) => rank(labels[i], i) < 9)
+		.sort((a, b) => rank(labels[a], a) - rank(labels[b], b))
+		.forEach((i) => {
+			if (kept.every((j) => Math.abs(x(i) - x(j)) > (wide(labels[i]) + wide(labels[j])) / 2 + 10)) kept.push(i);
+		});
+	return {
+		at,
+		cols: labels.map((label, i) => ({ x: x(i), label: kept.includes(i) ? label : '' })),
+		axisY: base + 34,
+		stats,
+		vintages: counts.size
 	};
 }
 
@@ -516,7 +593,11 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		ctx.fillStyle = p.soft;
 		ctx.font = `400 26px ${SANS}`;
 		ctx.fillText(
-			L.restaurants ? `${counted(L.restaurants, ['restaurant', 'restaurants'])} · ${counted(L.groups, kit.groups)}` : counted(L.groups, kit.groups),
+			L.restaurants
+				? `${counted(L.restaurants, ['restaurant', 'restaurants'])} · ${counted(L.groups, kit.groups)}`
+				: L.vint
+					? counted(L.vint.vintages, kit.groups)
+					: counted(L.groups, kit.groups),
 			W - PAD, 162
 		);
 	}
@@ -584,6 +665,27 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 	// the legend, in two columns; the stars under it
 	const lg = clamp((t - (SETTLED - 0.6)) / 0.8);
 	if (lg > 0 && L.kind === 'restaurants') restaurantLegend(ctx, L, p, lg);
+	else if (L.vint) {
+		// the vintages' axis as they land, the figures once settled
+		const ax = clamp((t - (MOVE_AT + STAGGER)) / 0.6);
+		if (ax > 0) {
+			ctx.globalAlpha = ax;
+			ctx.fillStyle = p.faint;
+			ctx.fillRect(PAD, L.vint.axisY - 30, W - 2 * PAD, 2);
+			ctx.textAlign = 'center';
+			ctx.fillStyle = p.soft;
+			ctx.font = `500 21px ${SANS}`;
+			for (const c of L.vint.cols) if (c.label) ctx.fillText(c.label, c.x, L.vint.axisY);
+		}
+		if (lg > 0) {
+			ctx.globalAlpha = lg;
+			ctx.fillStyle = p.ink;
+			ctx.font = `500 25px ${SANS}`;
+			ctx.textAlign = 'center';
+			ctx.fillText(L.vint.stats, W / 2, L.vint.axisY + 58 + 12 * (1 - lg));
+		}
+		ctx.globalAlpha = 1;
+	}
 	else if (lg > 0) {
 		ctx.globalAlpha = lg;
 		const colW = (W - 2 * PAD - 48) / 2;
