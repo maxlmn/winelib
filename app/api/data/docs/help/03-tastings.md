@@ -43,8 +43,8 @@ On a phone, **Share…** sends it to Instagram or anywhere; elsewhere, **Downloa
 
 **A year in wine**, at the top of Tasting Notes, plays a year's wines as dots (a bottle seen end-on: its region's
 colour, the wine's as the cork). They appear in the order you drank them, stacked by month, then gather into one
-mosaic by region with each region's count and share. **Vintages** starts where Regions ends, on its mosaic, and moves the wines to their vintages: a column each for the
-latest two dozen, the older in one and non-vintage in another, with the oldest, the most drunk and the median. Pick the year, a light or dark background; the page's filters
+mosaic by region with each region's count and share. **Vintages** starts where Regions ends, on its mosaic, and moves the wines to their vintages: a column for every
+vintage, oldest to newest, then non-vintage; a vintage drunk often makes a wider column rather than a taller one, so they all fit. With the oldest, the most drunk and the median. Pick the year, a light or dark background; the page's filters
 apply (only the reds, only Burgundy…), not its period. Save the mosaic as a picture or the whole of it as a video
 (4:5, for a post); on a phone, **Picture…** and **Video…** open the share sheet.
 
