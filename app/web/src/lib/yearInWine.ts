@@ -60,13 +60,14 @@ interface Dot {
 	ax: number; ay: number; // in its month's column
 	bx: number; by: number; // in the mosaic
 	rb: number; // its radius there (a restaurant's: by its meals)
-	named?: boolean; // its restaurant named in its circle: no plate or stars drawn under the name
+	ranked?: boolean; // its restaurant ranked: its number (and name) on it, not its plate or stars
 	appear: number; // when it pops in
 	move: number; // when it starts for the mosaic
 }
 interface LegendRow { fill: string; name: string; count: number; share: number; more?: boolean }
-/** a restaurant's circle, named when there's room in it */
-interface Bubble { x: number; y: number; r: number; name: string; meals: number; stars: number; named?: boolean }
+/** a restaurant's circle; ranked (its number on it, in the list), named in it when there's room */
+interface Bubble { x: number; y: number; r: number; name: string; meals: number; stars: number; fill: string; rank?: number; named?: boolean }
+const RANKED = 12; // the list's rows, two columns
 
 export interface YearLayout {
 	kind: Kind;
@@ -83,6 +84,9 @@ export interface YearLayout {
 	monthsY: number;
 	legend: LegendRow[];
 	legendY: number;
+	/** restaurants: the ranked ones, by meals */
+	ranked: Bubble[];
+	rankY: number;
 }
 
 // the timeline, in seconds
@@ -127,7 +131,10 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 	const starred = [1, 2, 3].map((s) => list.filter((t) => (t.stars ?? 0) === s).length);
 	const starLine = kind === 'restaurants' && starred.some(Boolean) ? 56 : 0;
 	const legendLines = Math.min(LEGEND_ROWS, Math.ceil((named + (groups.length > named ? 1 : 0)) / 2));
-	const legendH = legendLines * 46 + starLine;
+	// restaurants: the countries on a line or two (chips), the ranked restaurants under them
+	const ranking = kind === 'restaurants' ? rankable(list) : 0;
+	const chipRows = kind === 'restaurants' ? chipLines(groups.slice(0, named).map(([g]) => g), groups.length > named, width) : 0;
+	const legendH = kind === 'restaurants' ? chipRows * 40 + 18 + Math.ceil(ranking / 2) * 42 + starLine : legendLines * 46 + starLine;
 
 	// by month: columns of dots, filled from the bottom
 	const gap = 10;
@@ -152,7 +159,7 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 
 	const cols = Math.floor(width / pitchB);
 	// restaurants: a circle each (its meals' area), packed by country; wines: the grid
-	const packed = kind === 'restaurants' ? pack(groups, width, heightB) : null;
+	const packed = kind === 'restaurants' ? pack(groups, width, heightB, fillOf) : null;
 	const blockH = packed ? packed.height : Math.ceil(n / cols) * pitchB;
 	const left = PAD + (width - Math.min(cols, n) * pitchB) / 2;
 	// the mosaic and its legend, centred together
@@ -173,7 +180,7 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 			ax: monthX(m) + (j % k) * pitch + pitch / 2,
 			ay: baseA - Math.floor(j / k) * pitch - pitch / 2,
 			...(packed
-				? (({ x, y, r, named }) => ({ bx: PAD + x, by: topB + y, rb: r, named }))(packed.at.get(t.place ?? '')!)
+				? (({ x, y, r, rank }) => ({ bx: PAD + x, by: topB + y, rb: r, ranked: !!rank }))(packed.at.get(t.place ?? '')!)
 				: { bx: left + (b % cols) * pitchB + pitchB / 2, by: topB + Math.floor(b / cols) * pitchB + pitchB / 2, rb: pitchB * 0.42 }),
 			appear: APPEAR[0] + ((APPEAR[1] - APPEAR[0]) * i) / Math.max(1, n),
 			move: MOVE_AT + (STAGGER * b) / Math.max(1, n)
@@ -204,8 +211,38 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 			})),
 			...(rest.length ? [{ fill: REST, name: `${rest.length} more ${kit.groups[1]}`, count: restCount, share: restCount / Math.max(1, n), more: true }] : [])
 		],
-		legendY: topB + blockH + 46
+		legendY: topB + blockH + 46,
+		ranked: packed ? packed.bubbles.filter((u) => u.rank).sort((a, b) => a.rank! - b.rank!).map((u) => ({ ...u, x: PAD + u.x, y: topB + u.y })) : [],
+		rankY: topB + blockH + 46 + chipRows * 40 + 18
 	};
+}
+
+const byMeals = (a: { meals: number; stars: number; name: string }, b: { meals: number; stars: number; name: string }) =>
+	b.meals - a.meals || b.stars - a.stars || a.name.localeCompare(b.name);
+
+/** How many restaurants the list ranks (as pack() picks them), for its height before the packing */
+function rankable(list: YearItem[]): number {
+	const meals = new Map<string, { n: number; stars: number }>();
+	for (const t of list) {
+		const m = meals.get(t.place ?? '') ?? { n: 0, stars: t.stars ?? 0 };
+		m.n++;
+		meals.set(t.place ?? '', m);
+	}
+	const v = [...meals.values()];
+	const three = Math.min(RANKED, v.filter((m) => m.stars === 3).length);
+	return Math.min(RANKED, three + v.filter((m) => m.stars !== 3 && m.n > 1).length);
+}
+
+// the countries as chips: a dot, the name, the count and share; wrapped to the width (widths as drawn, near enough)
+const chipWidth = (name: string) => 36 + name.length * 13.5 + 96;
+function chipLines(names: string[], more: boolean, width: number): number {
+	let lines = names.length || more ? 1 : 0;
+	let x = 0;
+	for (const w of [...names.map(chipWidth), ...(more ? [chipWidth('99 more countries')] : [])]) {
+		if (x && x + w > width) (lines++, (x = 0));
+		x += w + 28;
+	}
+	return lines;
 }
 
 /** Circles placed one by one, the largest first, each as near the middle as it fits (along a spiral, a little wider
@@ -233,13 +270,13 @@ function spiral(radii: number[], gap: number, wide = 1.35): [number, number][] {
 
 /** The restaurants' circles (area by meals), packed within their country, the countries packed together; scaled to
  * fit width x height. Where each restaurant's circle is, and which to name. */
-function pack(groups: [string, YearItem[]][], width: number, height: number) {
-	type R = { place: string; name: string; meals: number; stars: number; r: number; x: number; y: number };
-	const clusters = groups.map(([, ts]) => {
+function pack(groups: [string, YearItem[]][], width: number, height: number, fillOf: Map<string, string>) {
+	type R = { place: string; name: string; meals: number; stars: number; r: number; x: number; y: number; fill: string };
+	const clusters = groups.map(([g, ts]) => {
 		const by = new Map<string, R>();
 		for (const t of ts) {
 			const key = t.place ?? t.name ?? '';
-			const r = by.get(key) ?? { place: key, name: t.name ?? '', meals: 0, stars: t.stars ?? 0, r: 0, x: 0, y: 0 };
+			const r = by.get(key) ?? { place: key, name: t.name ?? '', meals: 0, stars: t.stars ?? 0, r: 0, x: 0, y: 0, fill: fillOf.get(g) ?? REST };
 			r.meals++;
 			by.set(key, r);
 		}
@@ -262,12 +299,18 @@ function pack(groups: [string, YearItem[]][], width: number, height: number) {
 	const ox = (width - (x1 - x0) * k) / 2;
 	const at = new Map<string, Bubble>();
 	const bubbles: Bubble[] = all.map((r) => {
-		const b = { x: ox + (r.x - x0) * k, y: (r.y - y0) * k, r: r.r * k * 0.98, name: r.name, meals: r.meals, stars: r.stars };
+		const b: Bubble = { x: ox + (r.x - x0) * k, y: (r.y - y0) * k, r: r.r * k * 0.98, name: r.name, meals: r.meals, stars: r.stars, fill: r.fill };
 		at.set(r.place, b);
 		return b;
 	});
-	// the largest, named (a dozen at most, met more than once, room for the name)
-	[...bubbles].filter((u) => u.meals > 1 && u.r >= 46).sort((a, b) => b.meals - a.meals).slice(0, 12).forEach((u) => (u.named = true));
+	// ranked: every three-star, then the most visited (more than once), a dozen in all; by meals. Named in their
+	// circle when there's room
+	const three = bubbles.filter((u) => u.stars === 3);
+	const most = bubbles.filter((u) => u.stars !== 3 && u.meals > 1).sort(byMeals);
+	[...three.sort(byMeals).slice(0, RANKED), ...most].slice(0, Math.max(RANKED, 0)).sort(byMeals).forEach((u, i) => {
+		u.rank = i + 1;
+		u.named = u.r >= 46;
+	});
 	return { at, bubbles, height: (y1 - y0) * k };
 }
 
@@ -342,6 +385,95 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, d: 
 	for (const [dx, dy] of at) star(ctx, x + dx * r, y + dy * r, s);
 }
 
+type Palette = ReturnType<typeof palette>;
+
+/** Restaurants' legend: the countries as chips, the ranked restaurants in two columns (number, name, stars, meals),
+ * the year's stars under them */
+function restaurantLegend(ctx: CanvasRenderingContext2D, L: YearLayout, p: Palette, lg: number) {
+	ctx.globalAlpha = lg;
+	const drift = 12 * (1 - lg);
+	const width = W - 2 * PAD;
+	// the countries
+	let x = PAD;
+	let y = L.legendY + drift;
+	for (const row of L.legend) {
+		const figures = `${row.count} · ${pct(row.share)}`;
+		ctx.font = `500 23px ${SANS}`;
+		const nw = ctx.measureText(row.name).width;
+		ctx.font = `400 21px ${SANS}`;
+		const w = 30 + nw + 10 + ctx.measureText(figures).width;
+		if (x > PAD && x + w > PAD + width) (x = PAD), (y += 40);
+		if (row.more) {
+			ctx.strokeStyle = p.soft;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(x + 10, y - 8, 9, 0, Math.PI * 2);
+			ctx.stroke();
+		} else dot(ctx, x + 10, y - 8, 10, { fill: row.fill, cork: null, stars: 0 });
+		ctx.textAlign = 'left';
+		ctx.fillStyle = p.ink;
+		ctx.font = `500 23px ${SANS}`;
+		ctx.fillText(row.name, x + 30, y);
+		ctx.fillStyle = p.soft;
+		ctx.font = `400 21px ${SANS}`;
+		ctx.fillText(figures, x + 30 + nw + 10, y);
+		x += w + 28;
+	}
+	// the ranked restaurants, down the left column then the right
+	const colW = (width - 48) / 2;
+	const perCol = Math.ceil(L.ranked.length / 2);
+	L.ranked.forEach((u, i) => {
+		const cx = PAD + Math.floor(i / perCol) * (colW + 48);
+		const cy = L.rankY + (i % perCol) * 42 + drift;
+		dot(ctx, cx + 14, cy - 8, 15, { fill: u.fill, cork: null, stars: -1 });
+		ctx.textAlign = 'center';
+		ctx.fillStyle = '#ffffff';
+		ctx.font = `700 16px ${SANS}`;
+		ctx.fillText(String(u.rank), cx + 14, cy - 2);
+		const meals = String(u.meals);
+		ctx.font = `400 22px ${SANS}`;
+		const mw = ctx.measureText(meals).width;
+		const starsW = u.stars ? u.stars * 17 + 8 : 0;
+		ctx.textAlign = 'left';
+		ctx.fillStyle = p.ink;
+		ctx.font = `500 23px ${SANS}`;
+		let name = u.name.split(/\s+[|·–—]\s+/)[0].replace(/\s*\(.*\)\s*/g, ' ').trim();
+		const room = colW - 40 - starsW - mw - 14;
+		while (name.length > 3 && ctx.measureText(name).width > room) name = `${name.slice(0, -2).trimEnd()}…`;
+		ctx.fillText(name, cx + 40, cy);
+		const nx = cx + 40 + ctx.measureText(name).width + 10;
+		ctx.fillStyle = p.star;
+		for (let k = 0; k < u.stars; k++) star(ctx, nx + 8 + k * 17, cy - 8, 8);
+		ctx.textAlign = 'right';
+		ctx.fillStyle = p.soft;
+		ctx.font = `400 22px ${SANS}`;
+		ctx.fillText(meals, cx + colW, cy);
+	});
+	// the year's stars
+	if (L.stars.some(Boolean)) {
+		const sy = L.rankY + perCol * 42 + 26 + drift;
+		let sx = PAD;
+		ctx.textAlign = 'left';
+		for (const s of [3, 2, 1]) {
+			const c = L.stars[s - 1];
+			if (!c) continue;
+			ctx.fillStyle = p.star;
+			for (let i = 0; i < s; i++) star(ctx, sx + 11 + i * 24, sy - 9, 11);
+			sx += s * 24 + 8;
+			ctx.fillStyle = p.ink;
+			ctx.font = `500 25px ${SANS}`;
+			ctx.fillText(`${c} ${c === 1 ? 'meal' : 'meals'}`, sx, sy);
+			sx += ctx.measureText(`${c} ${c === 1 ? 'meal' : 'meals'}`).width + 36;
+		}
+		const total = L.stars[0] + 2 * L.stars[1] + 3 * L.stars[2];
+		ctx.fillStyle = p.soft;
+		ctx.font = `400 23px ${SANS}`;
+		ctx.textAlign = 'right';
+		ctx.fillText(`${total} Michelin ${total === 1 ? 'star' : 'stars'}`, W - PAD, sy);
+	}
+	ctx.globalAlpha = 1;
+}
+
 /** The picture at time t (seconds); past the end, the settled mosaic. */
 export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, theme: Theme) {
 	const p = palette(theme);
@@ -409,23 +541,33 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		const x = d.ax + (d.bx - d.ax) * m;
 		const y = d.ay + (d.by - d.ay) * m - Math.sin(Math.PI * m) * 40; // a little arc on the way
 		const r = L.rA + (d.rb - L.rA) * m ** 3; // grown as it lands: no blob on the way
-		const plain = d.named && t >= SETTLED - 0.4; // its name about to show
+		const plain = d.ranked && t >= SETTLED - 0.4; // its number about to show
 		dot(ctx, x, y, r * (a < 1 ? 0.4 + 0.6 * ease(a) + 0.15 * Math.sin(Math.PI * a) : 1), plain ? { ...d, cork: null, stars: -1 } : d);
 	}
 
-	// the largest restaurants named, in their circle, once they've settled
+	// the ranked restaurants: in a large circle its stars, name and "#1 · 11 meals"; in a small one its number
 	const nm = clamp((t - (SETTLED - 0.4)) / 0.6);
-	if (nm > 0 && L.bubbles.length) {
+	if (nm > 0 && L.ranked.length) {
 		ctx.globalAlpha = nm;
 		ctx.textAlign = 'center';
-		ctx.fillStyle = '#ffffff';
-		for (const u of L.bubbles.filter((b) => b.named)) {
+		for (const u of L.ranked) {
+			ctx.fillStyle = '#ffffff';
+			if (!u.named) {
+				const size = Math.max(14, u.r * 0.9);
+				const lift = u.stars && u.r >= 22 ? u.r * 0.22 : 0;
+				if (lift) {
+					const s = u.r * 0.17;
+					for (let i = 0; i < u.stars; i++) star(ctx, u.x + (i - (u.stars - 1) / 2) * s * 2.3, u.y - u.r * 0.5, s);
+				}
+				ctx.font = `700 ${size}px ${SANS}`;
+				ctx.fillText(String(u.rank), u.x, u.y + size * 0.36 + lift);
+				continue;
+			}
 			const size = Math.min(26, Math.max(16, u.r * 0.26));
 			ctx.font = `600 ${size}px ${SANS}`;
 			// "Le Clos | Wine House": its first part
 			const lines = fit(ctx, u.name.split(/\s+[|·–—]\s+/)[0], u.r * 1.6, u.r >= 70 ? 3 : 2);
-			const count = `${u.meals} meals`;
-			// the stars above the name, smaller; the count under it
+			// the stars above the name, smaller; the rank and meals under it
 			const top = u.y - ((lines.length - 1) * size * 1.1) / 2 + size * 0.35 + (u.stars ? size * 0.55 : -size * 0.2);
 			if (u.stars) {
 				const s = size * 0.42;
@@ -434,15 +576,15 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 			lines.forEach((line, i) => ctx.fillText(line, u.x, top + i * size * 1.1));
 			ctx.font = `400 ${size * 0.78}px ${SANS}`;
 			ctx.fillStyle = 'rgba(255,255,255,0.85)';
-			ctx.fillText(count, u.x, top + lines.length * size * 1.1 + size * 0.05);
-			ctx.fillStyle = '#ffffff';
+			ctx.fillText(`#${u.rank} · ${u.meals} meals`, u.x, top + lines.length * size * 1.1 + size * 0.05);
 		}
 		ctx.globalAlpha = 1;
 	}
 
 	// the legend, in two columns; the stars under it
 	const lg = clamp((t - (SETTLED - 0.6)) / 0.8);
-	if (lg > 0) {
+	if (lg > 0 && L.kind === 'restaurants') restaurantLegend(ctx, L, p, lg);
+	else if (lg > 0) {
 		ctx.globalAlpha = lg;
 		const colW = (W - 2 * PAD - 48) / 2;
 		const perCol = Math.ceil(L.legend.length / 2);
@@ -471,28 +613,6 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 			ctx.font = `400 23px ${SANS}`;
 			ctx.fillText(figures, x + colW, y);
 		});
-		if (L.kind === 'restaurants' && L.stars.some(Boolean)) {
-			// "★★★ 9   ★★ 2   ★ 7   · 40 stars"
-			const y = L.legendY + perCol * 46 + 22 + drift;
-			let x = PAD;
-			ctx.textAlign = 'left';
-			for (const s of [3, 2, 1]) {
-				const c = L.stars[s - 1];
-				if (!c) continue;
-				ctx.fillStyle = p.star;
-				for (let i = 0; i < s; i++) star(ctx, x + 11 + i * 24, y - 9, 11);
-				x += s * 24 + 8;
-				ctx.fillStyle = p.ink;
-				ctx.font = `500 25px ${SANS}`;
-				ctx.fillText(String(c), x, y);
-				x += ctx.measureText(String(c)).width + 36;
-			}
-			const total = L.stars[0] + 2 * L.stars[1] + 3 * L.stars[2];
-			ctx.fillStyle = p.soft;
-			ctx.font = `400 23px ${SANS}`;
-			ctx.textAlign = 'right';
-			ctx.fillText(`${total} Michelin ${total === 1 ? 'star' : 'stars'}`, W - PAD, y);
-		}
 	}
 
 	// the mark
