@@ -1,8 +1,10 @@
 /**
- * "A year in wine": a year's tastings as dots, drawn on a canvas so it can be saved as a picture or a video. First
- * they appear in the order they were drunk, stacked in their month's column (the year's rhythm); then they fly into
- * one mosaic, region by region, with a legend: each region's share of the year. A dot is a bottle seen end-on, as
- * everywhere in WineLib: its region's colour, the wine's colour as the cork. 1080 x 1350 (a 4:5 post).
+ * "A year in wine" (or in restaurants): a year's tastings, or its restaurant meals, as dots, drawn on a canvas so it
+ * can be saved as a picture or a video. First they appear in the order they happened, stacked in their month's
+ * column (the year's rhythm); then they fly into one mosaic, group by group (a wine's region, a meal's country), with
+ * a legend: each group's share of the year. A wine is a bottle seen end-on, as everywhere in WineLib (its region's
+ * colour, the wine's colour as the cork); a meal is a plate in its country's colour, its Michelin stars on it.
+ * 1080 x 1350 (a 4:5 post).
  */
 import { FALLBACK_REGION, typeColor } from './colors.ts';
 import { regionColor, regionLabel } from './regions.svelte.ts';
@@ -15,31 +17,56 @@ const SANS = '"Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif'
 const BRAND = '"Sora", system-ui, sans-serif';
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const LEGEND_ROWS = 6; // per column, two columns; the rest summed up
+const UNKNOWN = '\u0000unknown';
 
 export type Theme = 'light' | 'dark';
-export interface YearTasting {
+export type Kind = 'wine' | 'restaurants';
+
+/** One dot: a wine tasted, or a meal at a restaurant */
+export interface YearItem {
 	date: string;
-	seq: number | null;
-	region: string;
-	color: string | null;
+	seq?: number | null;
+	/** what the mosaic groups by: the wine's region, the meal's country */
+	group: string | null;
+	/** the wine's colour (its cork) */
+	color?: string | null;
+	/** the restaurant's Michelin stars */
+	stars?: number;
 }
 
+interface Kit {
+	title: string;
+	unit: [string, string];
+	groups: [string, string];
+	unknown: string;
+	label: (g: string) => string;
+}
+const KITS: Record<Kind, Kit> = {
+	wine: { title: 'in wine', unit: ['wine', 'wines'], groups: ['region', 'regions'], unknown: 'Region unknown', label: regionLabel },
+	restaurants: { title: 'in restaurants', unit: ['meal', 'meals'], groups: ['country', 'countries'], unknown: 'Country unknown', label: (g) => g }
+};
+// a country's colour: by its rank in the year (the legend's), the rest a quiet grey
+const COUNTRY_COLORS = ['#c9506b', '#e39b3c', '#5b8fd1', '#6aa86a', '#9b6bc2', '#d9774a', '#45a9a0', '#c4ad3f', '#d46fa6', '#7c93b4', '#a3785a'];
+const REST = '#9a9893';
+
 interface Dot {
-	region: string;
 	fill: string;
-	cork: string;
+	cork: string | null;
+	stars: number;
 	date: string;
 	ax: number; ay: number; // in its month's column
 	bx: number; by: number; // in the mosaic
 	appear: number; // when it pops in
 	move: number; // when it starts for the mosaic
 }
-interface LegendRow { fill: string; cork?: string; name: string; count: number; share: number }
+interface LegendRow { fill: string; name: string; count: number; share: number; more?: boolean }
 
 export interface YearLayout {
+	kind: Kind;
 	year: number;
 	count: number;
-	regions: number;
+	groups: number;
+	stars: number[]; // meals at 1, 2 and 3 stars
 	rA: number; // a dot's radius by month
 	rB: number; // ...in the mosaic
 	dots: Dot[];
@@ -47,7 +74,6 @@ export interface YearLayout {
 	monthsY: number;
 	legend: LegendRow[];
 	legendY: number;
-	more: { regions: number; count: number } | null;
 }
 
 // the timeline, in seconds
@@ -60,24 +86,39 @@ const SETTLED = MOVE_AT + STAGGER + MOVE;
 export const DURATION = SETTLED + 3.2;
 
 const TOP = 250; // the dots' area, under the title
-const BOTTOM = H - 150; // above the counts and the mark
+const BOTTOM = H - 150; // above the mark
 
-/** The year's dots, laid out twice (by month, then by region), and the legend. Dot size: the largest both fit. */
-export function layout(rows: YearTasting[], year: number): YearLayout {
+/** The year's dots, laid out twice (by month, then by group), and the legend. Each layout its own dot size. */
+export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
+	const kit = KITS[kind];
 	const list = rows
 		.filter((t) => t.date?.startsWith(String(year)))
 		.sort((a, b) => a.date.localeCompare(b.date) || (a.seq ?? 0) - (b.seq ?? 0));
 	const n = list.length;
 	const width = W - 2 * PAD;
 
-	// by region: the most drunk first, the unknown last; chronological within one
-	const byRegion = new Map<string, YearTasting[]>();
-	for (const t of list) byRegion.set(t.region || 'Unknown', [...(byRegion.get(t.region || 'Unknown') ?? []), t]);
-	const regions = [...byRegion.entries()].sort((a, b) => (a[0] === 'Unknown' ? 1 : b[0] === 'Unknown' ? -1 : b[1].length - a[1].length || a[0].localeCompare(b[0])));
+	// by group: the largest first, the unknown last; the starred first within one (then by date)
+	const byGroup = new Map<string, YearItem[]>();
+	for (const t of list) {
+		const g = t.group || UNKNOWN;
+		byGroup.set(g, [...(byGroup.get(g) ?? []), t]);
+	}
+	const groups = [...byGroup.entries()].sort((a, b) =>
+		a[0] === UNKNOWN ? 1 : b[0] === UNKNOWN ? -1 : b[1].length - a[1].length || a[0].localeCompare(b[0])
+	);
+	for (const [, ts] of groups) ts.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || a.date.localeCompare(b.date));
 
-	const named = regions.length > LEGEND_ROWS * 2 ? LEGEND_ROWS * 2 - 1 : regions.length;
-	const legendLines = Math.min(LEGEND_ROWS, Math.ceil((named + (regions.length > named ? 1 : 0)) / 2));
-	const legendH = legendLines * 46;
+	const named = groups.length > LEGEND_ROWS * 2 ? LEGEND_ROWS * 2 - 1 : groups.length;
+	const fillOf = new Map<string, string>(
+		groups.map(([g], i) => [
+			g,
+			g === UNKNOWN ? FALLBACK_REGION : kind === 'wine' ? (regionColor(g) ?? FALLBACK_REGION) : i < named ? COUNTRY_COLORS[i % COUNTRY_COLORS.length] : REST
+		])
+	);
+	const starred = [1, 2, 3].map((s) => list.filter((t) => (t.stars ?? 0) === s).length);
+	const starLine = kind === 'restaurants' && starred.some(Boolean) ? 56 : 0;
+	const legendLines = Math.min(LEGEND_ROWS, Math.ceil((named + (groups.length > named ? 1 : 0)) / 2));
+	const legendH = legendLines * 46 + starLine;
 
 	// by month: columns of dots, filled from the bottom
 	const gap = 10;
@@ -87,7 +128,6 @@ export function layout(rows: YearTasting[], year: number): YearLayout {
 	const tallest = Math.max(1, ...perMonth);
 	const heightA = BOTTOM - TOP - 50;
 	const heightB = BOTTOM - TOP - legendH - 40;
-	// each its own size, the largest that fits: the dots grow on their way to the mosaic
 	const largest = (fits: (p: number) => boolean) => {
 		let p = 64;
 		while (p > 4 && !fits(p)) p -= 0.25;
@@ -107,18 +147,17 @@ export function layout(rows: YearTasting[], year: number): YearLayout {
 	// the mosaic and its legend, centred together
 	const topB = TOP + Math.max(0, (BOTTOM - TOP - (usedRows * pitchB + 46 + legendH)) / 2);
 
-	const order = new Map<YearTasting, number>();
-	regions.flatMap(([, ts]) => ts).forEach((t, i) => order.set(t, i));
+	const order = new Map<YearItem, number>();
+	groups.flatMap(([, ts]) => ts).forEach((t, i) => order.set(t, i));
 
 	const dots: Dot[] = list.map((t, i) => {
 		const m = +t.date.slice(5, 7) - 1;
 		const j = filled[m]++;
 		const b = order.get(t)!;
-		const region = t.region || 'Unknown';
 		return {
-			region,
-			fill: regionColor(t.region) ?? FALLBACK_REGION,
-			cork: t.color ? typeColor(t.color) : 'rgba(0,0,0,0.18)',
+			fill: fillOf.get(t.group || UNKNOWN)!,
+			cork: kind === 'wine' ? (t.color ? typeColor(t.color) : 'rgba(0,0,0,0.18)') : null,
+			stars: t.stars ?? 0,
 			date: t.date,
 			ax: monthX(m) + (j % k) * pitch + pitch / 2,
 			ay: baseA - Math.floor(j / k) * pitch - pitch / 2,
@@ -129,26 +168,29 @@ export function layout(rows: YearTasting[], year: number): YearLayout {
 		};
 	});
 
-	const shown = regions.slice(0, named);
-	const rest = regions.slice(named);
+	const rest = groups.slice(named);
 	const restCount = rest.reduce((s, [, ts]) => s + ts.length, 0);
 	return {
+		kind,
 		year,
 		count: n,
-		regions: regions.filter(([name]) => name !== 'Unknown').length,
+		groups: groups.filter(([g]) => g !== UNKNOWN).length,
+		stars: starred,
 		rA: pitch * 0.42,
 		rB: pitchB * 0.42,
 		dots,
 		months: MONTHS.map((label, m) => ({ x: monthX(m) + (k * pitch) / 2, label })),
 		monthsY: baseA + 34,
-		legend: shown.map(([name, ts]) => ({
-			fill: name === 'Unknown' ? FALLBACK_REGION : (regionColor(name) ?? FALLBACK_REGION),
-			name: name === 'Unknown' ? 'Region unknown' : regionLabel(name),
-			count: ts.length,
-			share: ts.length / Math.max(1, n)
-		})),
-		legendY: topB + usedRows * pitchB + 46,
-		more: rest.length ? { regions: rest.length, count: restCount } : null
+		legend: [
+			...groups.slice(0, named).map(([g, ts]) => ({
+				fill: fillOf.get(g)!,
+				name: g === UNKNOWN ? kit.unknown : kit.label(g),
+				count: ts.length,
+				share: ts.length / Math.max(1, n)
+			})),
+			...(rest.length ? [{ fill: REST, name: `${rest.length} more ${kit.groups[1]}`, count: restCount, share: restCount / Math.max(1, n), more: true }] : [])
+		],
+		legendY: topB + usedRows * pitchB + 46
 	};
 }
 
@@ -156,28 +198,58 @@ const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const pct = (x: number) => (x >= 0.095 ? `${Math.round(x * 100)}%` : `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`);
 const dayFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const counted = (n: number, [one, many]: [string, string]) => `${n} ${n === 1 ? one : many}`;
 
 function palette(theme: Theme) {
 	return theme === 'dark'
-		? { bg: '#1f1c22', ink: '#f6f1ee', soft: 'rgba(246,241,238,0.62)', faint: 'rgba(246,241,238,0.14)' }
-		: { bg: '#f7f4f2', ink: '#1b1716', soft: 'rgba(27,23,22,0.6)', faint: 'rgba(27,23,22,0.1)' };
+		? { bg: '#1f1c22', ink: '#f6f1ee', soft: 'rgba(246,241,238,0.62)', faint: 'rgba(246,241,238,0.14)', star: '#f2c14e' }
+		: { bg: '#f7f4f2', ink: '#1b1716', soft: 'rgba(27,23,22,0.6)', faint: 'rgba(27,23,22,0.1)', star: '#c99712' };
 }
 
-function bottle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string, cork: string) {
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+	ctx.beginPath();
+	for (let i = 0; i < 10; i++) {
+		const a = -Math.PI / 2 + (i * Math.PI) / 5;
+		const rr = i % 2 ? r * 0.45 : r;
+		ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a));
+	}
+	ctx.closePath();
+	ctx.fill();
+}
+
+/** A wine: a bottle end-on (its cork). A meal: a plate (its rim), its stars on it in white. */
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, d: Pick<Dot, 'fill' | 'cork' | 'stars'>) {
 	ctx.beginPath();
 	ctx.arc(x, y, r, 0, Math.PI * 2);
-	ctx.fillStyle = fill;
+	ctx.fillStyle = d.fill;
 	ctx.fill();
 	if (r < 3) return;
-	ctx.beginPath();
-	ctx.arc(x, y, r * 0.36, 0, Math.PI * 2);
-	ctx.fillStyle = cork;
-	ctx.fill();
+	if (d.cork) {
+		ctx.beginPath();
+		ctx.arc(x, y, r * 0.36, 0, Math.PI * 2);
+		ctx.fillStyle = d.cork;
+		ctx.fill();
+		return;
+	}
+	if (!d.stars) {
+		ctx.beginPath();
+		ctx.arc(x, y, r * 0.62, 0, Math.PI * 2);
+		ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+		ctx.lineWidth = Math.max(1, r * 0.1);
+		ctx.stroke();
+		return;
+	}
+	ctx.fillStyle = '#ffffff';
+	const s = r * (d.stars === 1 ? 0.62 : 0.4);
+	const at: [number, number][] =
+		d.stars === 1 ? [[0, 0.04]] : d.stars === 2 ? [[-0.4, 0.04], [0.4, 0.04]] : [[0, -0.36], [-0.4, 0.3], [0.4, 0.3]];
+	for (const [dx, dy] of at) star(ctx, x + dx * r, y + dy * r, s);
 }
 
 /** The picture at time t (seconds); past the end, the settled mosaic. */
 export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, theme: Theme) {
 	const p = palette(theme);
+	const kit = KITS[L.kind];
 	ctx.globalAlpha = 1;
 	ctx.fillStyle = p.bg;
 	ctx.fillRect(0, 0, W, H);
@@ -192,18 +264,18 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 	const yw = ctx.measureText(String(L.year)).width;
 	ctx.font = `italic 400 52px ${SERIF}`;
 	ctx.fillStyle = p.soft;
-	ctx.fillText('in wine', PAD + yw + 22, 168);
+	ctx.fillText(kit.title, PAD + yw + 22, 168);
 
 	// the running count and date, then the year's figures
 	const shown = L.dots.filter((d) => d.appear <= t);
 	const last = shown.at(-1);
 	const phaseB = clamp((t - MOVE_AT) / 0.5);
 	ctx.textAlign = 'right';
-	ctx.font = `500 30px ${SANS}`;
 	if (phaseB < 1 && last) {
 		ctx.globalAlpha = 1 - phaseB;
 		ctx.fillStyle = p.ink;
-		ctx.fillText(`${shown.length} ${shown.length === 1 ? 'wine' : 'wines'}`, W - PAD, 122);
+		ctx.font = `500 30px ${SANS}`;
+		ctx.fillText(counted(shown.length, kit.unit), W - PAD, 122);
 		ctx.fillStyle = p.soft;
 		ctx.font = `400 26px ${SANS}`;
 		ctx.fillText(dayFmt.format(new Date(`${last.date}T00:00:00Z`)), W - PAD, 162);
@@ -212,10 +284,10 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		ctx.globalAlpha = phaseB;
 		ctx.fillStyle = p.ink;
 		ctx.font = `500 30px ${SANS}`;
-		ctx.fillText(`${L.count} ${L.count === 1 ? 'wine' : 'wines'}`, W - PAD, 122);
+		ctx.fillText(counted(L.count, kit.unit), W - PAD, 122);
 		ctx.fillStyle = p.soft;
 		ctx.font = `400 26px ${SANS}`;
-		ctx.fillText(`${L.regions} ${L.regions === 1 ? 'region' : 'regions'}`, W - PAD, 162);
+		ctx.fillText(counted(L.groups, kit.groups), W - PAD, 162);
 	}
 
 	// the months under their columns, gone as the dots leave
@@ -238,43 +310,62 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		const x = d.ax + (d.bx - d.ax) * m;
 		const y = d.ay + (d.by - d.ay) * m - Math.sin(Math.PI * m) * 40; // a little arc on the way
 		const r = L.rA + (L.rB - L.rA) * m;
-		bottle(ctx, x, y, r * (a < 1 ? 0.4 + 0.6 * ease(a) + 0.15 * Math.sin(Math.PI * a) : 1), d.fill, d.cork);
+		dot(ctx, x, y, r * (a < 1 ? 0.4 + 0.6 * ease(a) + 0.15 * Math.sin(Math.PI * a) : 1), d);
 	}
 
-	// the legend, in two columns
+	// the legend, in two columns; the stars under it
 	const lg = clamp((t - (SETTLED - 0.6)) / 0.8);
 	if (lg > 0) {
 		ctx.globalAlpha = lg;
 		const colW = (W - 2 * PAD - 48) / 2;
-		const rows = [...L.legend.map((l) => ({ ...l, more: false })),
-			...(L.more ? [{ fill: 'transparent', name: `${L.more.regions} more regions`, count: L.more.count, share: L.more.count / Math.max(1, L.count), more: true }] : [])];
-		const perCol = Math.ceil(rows.length / 2);
-		rows.forEach((row, i) => {
+		const perCol = Math.ceil(L.legend.length / 2);
+		const drift = 12 * (1 - lg);
+		L.legend.forEach((row, i) => {
 			const x = PAD + Math.floor(i / perCol) * (colW + 48);
-			const y = L.legendY + (i % perCol) * 46 + 12 * (1 - lg);
+			const y = L.legendY + (i % perCol) * 46 + drift;
 			if (row.more) {
 				ctx.strokeStyle = p.soft;
 				ctx.lineWidth = 2;
 				ctx.beginPath();
 				ctx.arc(x + 12, y - 9, 10, 0, Math.PI * 2);
 				ctx.stroke();
-			} else bottle(ctx, x + 12, y - 9, 12, row.fill, p.bg);
-			ctx.textAlign = 'left';
-			ctx.fillStyle = p.ink;
-			ctx.font = `500 25px ${SANS}`;
+			} else dot(ctx, x + 12, y - 9, 12, { fill: row.fill, cork: L.kind === 'wine' ? p.bg : null, stars: 0 });
 			const figures = `${row.count} · ${pct(row.share)}`;
 			ctx.font = `400 23px ${SANS}`;
 			const fw = ctx.measureText(figures).width;
+			ctx.textAlign = 'left';
+			ctx.fillStyle = p.ink;
 			ctx.font = `500 25px ${SANS}`;
 			let name = row.name;
-			const room = colW - 40 - fw - 16;
-			while (name.length > 3 && ctx.measureText(name).width > room) name = `${name.slice(0, -2).trimEnd()}…`;
+			while (name.length > 3 && ctx.measureText(name).width > colW - 56 - fw) name = `${name.slice(0, -2).trimEnd()}…`;
 			ctx.fillText(name, x + 36, y);
 			ctx.textAlign = 'right';
 			ctx.fillStyle = p.soft;
 			ctx.font = `400 23px ${SANS}`;
 			ctx.fillText(figures, x + colW, y);
 		});
+		if (L.kind === 'restaurants' && L.stars.some(Boolean)) {
+			// "★★★ 9   ★★ 2   ★ 7   · 40 stars"
+			const y = L.legendY + perCol * 46 + 22 + drift;
+			let x = PAD;
+			ctx.textAlign = 'left';
+			for (const s of [3, 2, 1]) {
+				const c = L.stars[s - 1];
+				if (!c) continue;
+				ctx.fillStyle = p.star;
+				for (let i = 0; i < s; i++) star(ctx, x + 11 + i * 24, y - 9, 11);
+				x += s * 24 + 8;
+				ctx.fillStyle = p.ink;
+				ctx.font = `500 25px ${SANS}`;
+				ctx.fillText(String(c), x, y);
+				x += ctx.measureText(String(c)).width + 36;
+			}
+			const total = L.stars[0] + 2 * L.stars[1] + 3 * L.stars[2];
+			ctx.fillStyle = p.soft;
+			ctx.font = `400 23px ${SANS}`;
+			ctx.textAlign = 'right';
+			ctx.fillText(`${total} Michelin ${total === 1 ? 'star' : 'stars'}`, W - PAD, y);
+		}
 	}
 
 	// the mark

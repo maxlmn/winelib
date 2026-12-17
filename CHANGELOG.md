@@ -5,6 +5,8 @@
 - A year in wine (Tasting Notes): the year's wines as dots, appearing in the order they were drunk in their month's
   column, then gathering into a mosaic by region with each one's count and share. Light or dark; the page's filters
   apply. Saved as a picture or a video (4:5), or shared from a phone.
+- A year in restaurants, beside it: the year's meals out (one a day at each restaurant, bistro or bar) as plates in
+  their country's colour, their Michelin stars on them; then by country, the starred first, with the year's stars.
 
 ## v0.9.5
 

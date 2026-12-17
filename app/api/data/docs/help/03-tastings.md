@@ -46,3 +46,7 @@ colour, the wine's as the cork). They appear in the order you drank them, stacke
 mosaic by region with each region's count and share. Pick the year, a light or dark background; the page's filters
 apply (only the reds, only Burgundy…), not its period. Save the mosaic as a picture or the whole of it as a video
 (4:5, for a post); on a phone, **Picture…** and **Video…** open the share sheet.
+
+**Restaurants**, in the same window, does the same with your meals out: one a day at each restaurant, bistro or bar
+(by its place's type, or its stars), as plates in their country's colour with their Michelin stars on them. They
+gather by country, the starred first, with the year's one-, two- and three-star meals and its stars in all.
