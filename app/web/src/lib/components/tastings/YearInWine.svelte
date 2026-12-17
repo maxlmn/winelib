@@ -8,7 +8,7 @@
 	let { wines, meals, onclose }: { wines: YearItem[]; meals: YearItem[]; onclose: () => void } = $props();
 
 	let kind = $state<Kind>('wine');
-	const items = $derived(kind === 'wine' ? wines : meals);
+	const items = $derived(kind === 'restaurants' ? meals : wines);
 	const years = $derived([...new Set(items.map((t) => +t.date?.slice(0, 4)).filter(Boolean))].sort((a, b) => b - a));
 	// the year under way, from December (a year's worth by then); else the last whole one
 	const now = new Date();
@@ -52,7 +52,7 @@
 	});
 	onDestroy(() => cancelAnimationFrame(frame));
 
-	const name = (ext: string) => `winelib-${year}-in-${kind === 'wine' ? 'wine' : 'restaurants'}.${ext}`;
+	const name = (ext: string) => `winelib-${year}-in-${kind === 'restaurants' ? 'restaurants' : kind === 'vintages' ? 'wine-vintages' : 'wine'}.${ext}`;
 	async function deliver(blob: Blob, filename: string) {
 		const file = new File([blob], filename, { type: blob.type });
 		try {
@@ -106,12 +106,13 @@
 <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && !recording && onclose()}>
 	<div class="sheet card" role="dialog" aria-modal="true" aria-label="A year in wine">
 		<div class="head">
-			<h2>A year {kind === 'wine' ? 'in wine' : 'in restaurants'}</h2>
+			<h2>A year {kind === 'restaurants' ? 'in restaurants' : 'in wine'}</h2>
 			<button class="close" onclick={onclose} disabled={recording} aria-label="Close">✕</button>
 		</div>
 		<div class="controls">
 			<div class="seg" role="group" aria-label="What">
-				<button class:on={kind === 'wine'} disabled={recording} onclick={() => (kind = 'wine')}>Wines</button>
+				<button class:on={kind === 'wine'} disabled={recording} onclick={() => (kind = 'wine')}>Regions</button>
+				<button class:on={kind === 'vintages'} disabled={recording} onclick={() => (kind = 'vintages')}>Vintages</button>
 				<button class:on={kind === 'restaurants'} disabled={recording || !meals.length} onclick={() => (kind = 'restaurants')}>Restaurants</button>
 			</div>
 			<select aria-label="Year" bind:value={year} disabled={recording}>
@@ -123,10 +124,10 @@
 			</div>
 			<button class="btn" onclick={() => play()} disabled={recording || !L.count}>↻ Replay</button>
 		</div>
-		<canvas bind:this={canvas} width={W} height={H} aria-label={kind === 'wine' ? `${L.count} wines in ${year}, by month then by region` : `${L.count} restaurant meals in ${year}, by month then by country`}></canvas>
-		{#if !L.count}<p class="muted small">Nothing in {year}{kind === 'wine' ? ' with these filters' : ''}.</p>{/if}
+		<canvas bind:this={canvas} width={W} height={H} aria-label={kind !== 'restaurants' ? `${L.count} wines in ${year}, by month then by ${kind === 'vintages' ? 'vintage' : 'region'}` : `${L.count} restaurant meals in ${year}, by month then by country`}></canvas>
+		{#if !L.count}<p class="muted small">Nothing in {year}{kind !== 'restaurants' ? ' with these filters' : ''}.</p>{/if}
 		<div class="foot">
-			<span class="muted small">{kind === 'wine' ? 'The page’s filters apply (a region, a colour…), not its period.' : 'Every meal out: restaurants, bistros and bars, one a day at each.'}</span>
+			<span class="muted small">{kind !== 'restaurants' ? 'The page’s filters apply (a region, a colour…), not its period.' : 'Every meal out: restaurants, bistros and bars, one a day at each.'}</span>
 			{#if error}<span class="error">{error}</span>{/if}
 			<button class="btn" onclick={savePicture} disabled={recording || !L.count}>{canShare ? 'Picture…' : '↓ Picture'}</button>
 			<button class="btn primary" onclick={saveVideo} disabled={recording || !L.count}>
