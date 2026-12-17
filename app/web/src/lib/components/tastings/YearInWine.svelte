@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { DURATION, H, W, draw, layout, type Kind, type Theme, type YearItem } from '#lib/yearInWine.ts';
+	import { H, W, draw, duration, layout, type Kind, type Theme, type YearItem } from '#lib/yearInWine.ts';
 
 	/** A year in wine: the year's tastings as dots, by month as they were drunk, then by region; or in restaurants:
 	 * its meals out, then by country, with their stars (yearInWine.ts). Played here; saved as a picture (the mosaic)
@@ -39,7 +39,7 @@
 		const step = (now: number) => {
 			const t = (now - start) / 1000;
 			render(t);
-			if (t < DURATION) frame = requestAnimationFrame(step);
+			if (t < duration(L)) frame = requestAnimationFrame(step);
 			else onend?.();
 		};
 		frame = requestAnimationFrame(step);
@@ -48,7 +48,7 @@
 	$effect(() => {
 		void L, void theme;
 		if (!canvas) return;
-		document.fonts.ready.then(() => (still ? render(DURATION) : play()));
+		document.fonts.ready.then(() => (still ? render(duration(L)) : play()));
 	});
 	onDestroy(() => cancelAnimationFrame(frame));
 
@@ -68,7 +68,7 @@
 	async function savePicture() {
 		error = '';
 		cancelAnimationFrame(frame);
-		render(DURATION);
+		render(duration(L));
 		const blob = await new Promise<Blob | null>((ok) => canvas!.toBlob(ok, 'image/png'));
 		if (blob) await deliver(blob, name('png'));
 		else error = 'Couldn’t make the picture';

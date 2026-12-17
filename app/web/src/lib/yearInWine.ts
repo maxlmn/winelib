@@ -63,6 +63,7 @@ interface Dot {
 	ax: number; ay: number; // in its month's column
 	bx: number; by: number; // in the mosaic
 	rb: number; // its radius there (a restaurant's: by its meals)
+	vx?: number; vy?: number; vr?: number; move2?: number; // vintages: its column, after the mosaic
 	ranked?: boolean; // its restaurant ranked: its number (and name) on it, not its plate or stars
 	appear: number; // when it pops in
 	move: number; // when it starts for the mosaic
@@ -101,7 +102,11 @@ const MOVE = 1.6;
 const STAGGER = 0.9;
 const MOVE_AT = APPEAR[1] + HOLD;
 const SETTLED = MOVE_AT + STAGGER + MOVE;
-export const DURATION = SETTLED + 3.2;
+// vintages: the region mosaic held a while, then the wines on to their vintage's column
+const MOVE2_AT = SETTLED + 2.6;
+const SETTLED2 = MOVE2_AT + STAGGER + MOVE;
+const END = 3.2;
+export const duration = (L: YearLayout) => (L.vint ? SETTLED2 : SETTLED) + END;
 
 const TOP = 250; // the dots' area, under the title
 const BOTTOM = H - 150; // above the mark
@@ -187,11 +192,10 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 			ay: baseA - Math.floor(j / k) * pitch - pitch / 2,
 			...(packed
 				? (({ x, y, r, rank }) => ({ bx: PAD + x, by: topB + y, rb: r, ranked: !!rank }))(packed.at.get(t.place ?? '')!)
-				: vint
-				? vint.at.get(t)!
 				: { bx: left + (b % cols) * pitchB + pitchB / 2, by: topB + Math.floor(b / cols) * pitchB + pitchB / 2, rb: pitchB * 0.42 }),
 			appear: APPEAR[0] + ((APPEAR[1] - APPEAR[0]) * i) / Math.max(1, n),
-			move: MOVE_AT + (STAGGER * (vint ? vint.at.get(t)!.order : b)) / Math.max(1, n)
+			move: MOVE_AT + (STAGGER * b) / Math.max(1, n),
+			...(vint && (({ bx, by, rb, order }) => ({ vx: bx, vy: by, vr: rb, move2: MOVE2_AT + (STAGGER * order) / Math.max(1, n) }))(vint.at.get(t)!))
 		};
 	});
 
@@ -217,7 +221,7 @@ export function layout(rows: YearItem[], year: number, kind: Kind): YearLayout {
 				count: ts.length,
 				share: ts.length / Math.max(1, n)
 			})),
-			...(rest.length ? [{ fill: REST, name: `${rest.length} more ${kit.groups[1]}`, count: restCount, share: restCount / Math.max(1, n), more: true }] : [])
+			...(rest.length ? [{ fill: REST, name: `${rest.length} more ${(kind === 'vintages' ? KITS.wine : kit).groups[1]}`, count: restCount, share: restCount / Math.max(1, n), more: true }] : [])
 		],
 		legendY: topB + blockH + 46,
 		ranked: packed ? packed.bubbles.filter((u) => u.rank).sort((a, b) => a.rank! - b.rank!).map((u) => ({ ...u, x: PAD + u.x, y: topB + u.y })) : [],
@@ -595,9 +599,9 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		ctx.fillText(
 			L.restaurants
 				? `${counted(L.restaurants, ['restaurant', 'restaurants'])} · ${counted(L.groups, kit.groups)}`
-				: L.vint
+				: L.vint && t >= MOVE2_AT
 					? counted(L.vint.vintages, kit.groups)
-					: counted(L.groups, kit.groups),
+					: counted(L.groups, KITS.wine.groups),
 			W - PAD, 162
 		);
 	}
@@ -621,9 +625,16 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		const m = ease(clamp((t - d.move) / MOVE));
 		const x = d.ax + (d.bx - d.ax) * m;
 		const y = d.ay + (d.by - d.ay) * m - Math.sin(Math.PI * m) * 40; // a little arc on the way
-		const r = L.rA + (d.rb - L.rA) * m ** 3; // grown as it lands: no blob on the way
+		let r = L.rA + (d.rb - L.rA) * m ** 3; // grown as it lands: no blob on the way
+		let [px, py] = [x, y];
+		if (d.move2 !== undefined) {
+			const m2 = ease(clamp((t - d.move2) / MOVE));
+			px += (d.vx! - x) * m2;
+			py += (d.vy! - y) * m2 - Math.sin(Math.PI * m2) * 30;
+			r += (d.vr! - r) * m2;
+		}
 		const plain = d.ranked && t >= SETTLED - 0.4; // its number about to show
-		dot(ctx, x, y, r * (a < 1 ? 0.4 + 0.6 * ease(a) + 0.15 * Math.sin(Math.PI * a) : 1), plain ? { ...d, cork: null, stars: -1 } : d);
+		dot(ctx, px, py, r * (a < 1 ? 0.4 + 0.6 * ease(a) + 0.15 * Math.sin(Math.PI * a) : 1), plain ? { ...d, cork: null, stars: -1 } : d);
 	}
 
 	// the ranked restaurants: in a large circle its stars, name and "#1 · 11 meals"; in a small one its number
@@ -665,9 +676,10 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 	// the legend, in two columns; the stars under it
 	const lg = clamp((t - (SETTLED - 0.6)) / 0.8);
 	if (lg > 0 && L.kind === 'restaurants') restaurantLegend(ctx, L, p, lg);
-	else if (L.vint) {
+	else if (L.vint && t >= MOVE2_AT) {
 		// the vintages' axis as they land, the figures once settled
-		const ax = clamp((t - (MOVE_AT + STAGGER)) / 0.6);
+		const lg = clamp((t - (SETTLED2 - 0.6)) / 0.8);
+		const ax = clamp((t - (MOVE2_AT + STAGGER)) / 0.6);
 		if (ax > 0) {
 			ctx.globalAlpha = ax;
 			ctx.fillStyle = p.faint;
@@ -687,7 +699,8 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 		ctx.globalAlpha = 1;
 	}
 	else if (lg > 0) {
-		ctx.globalAlpha = lg;
+		// (vintages: the regions' legend, gone as the wines leave for their vintages)
+		ctx.globalAlpha = lg * (L.vint ? 1 - clamp((t - (MOVE2_AT - 0.4)) / 0.4) : 1);
 		const colW = (W - 2 * PAD - 48) / 2;
 		const perCol = Math.ceil(L.legend.length / 2);
 		const drift = 12 * (1 - lg);
@@ -700,7 +713,7 @@ export function draw(ctx: CanvasRenderingContext2D, L: YearLayout, t: number, th
 				ctx.beginPath();
 				ctx.arc(x + 12, y - 9, 10, 0, Math.PI * 2);
 				ctx.stroke();
-			} else dot(ctx, x + 12, y - 9, 12, { fill: row.fill, cork: L.kind === 'wine' ? p.bg : null, stars: 0 });
+			} else dot(ctx, x + 12, y - 9, 12, { fill: row.fill, cork: L.kind !== 'restaurants' ? p.bg : null, stars: 0 });
 			const figures = `${row.count} · ${pct(row.share)}`;
 			ctx.font = `400 23px ${SANS}`;
 			const fw = ctx.measureText(figures).width;
