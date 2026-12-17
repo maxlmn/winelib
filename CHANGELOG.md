@@ -12,8 +12,8 @@
 - A year in restaurants ranks a dozen restaurants by their meals, every three-star among them: numbered on their
   circle and listed with their stars and meals; the countries on a line or two above.
 - A year in wine by vintage: the wines gather into a column per vintage (the latest two dozen; the older and the
-  non-vintage in one each), by region within one, with the oldest, the most drunk and the median vintage. It goes
-  through the regions' mosaic first: months, regions, then vintages.
+  non-vintage in one each), by region within one, with the oldest, the most drunk and the median vintage. It starts
+  where the regions' view ends, on its mosaic, so the two videos follow on.
 
 ## v0.9.5
 
