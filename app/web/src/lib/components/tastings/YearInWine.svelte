@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { DURATION, H, W, draw, layout, type Theme, type YearTasting } from '#lib/yearInWine.ts';
+	import { DURATION, H, W, draw, layout, type Kind, type Theme, type YearItem } from '#lib/yearInWine.ts';
 
-	/** A year in wine: the year's tastings as dots, by month as they were drunk, then by region (yearInWine.ts).
-	 * Played here; saved as a picture (the mosaic) or a video (the whole of it), or shared from a phone. */
-	let { tastings, onclose }: { tastings: YearTasting[]; onclose: () => void } = $props();
+	/** A year in wine: the year's tastings as dots, by month as they were drunk, then by region; or in restaurants:
+	 * its meals out, then by country, with their stars (yearInWine.ts). Played here; saved as a picture (the mosaic)
+	 * or a video (the whole of it), or shared from a phone. */
+	let { wines, meals, onclose }: { wines: YearItem[]; meals: YearItem[]; onclose: () => void } = $props();
 
-	const years = $derived([...new Set(tastings.map((t) => +t.date?.slice(0, 4)).filter(Boolean))].sort((a, b) => b - a));
+	let kind = $state<Kind>('wine');
+	const items = $derived(kind === 'wine' ? wines : meals);
+	const years = $derived([...new Set(items.map((t) => +t.date?.slice(0, 4)).filter(Boolean))].sort((a, b) => b - a));
 	// the year under way, from December (a year's worth by then); else the last whole one
 	const now = new Date();
 	let year = $state(0);
@@ -16,7 +19,7 @@
 	let theme = $state<Theme>(
 		typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 	);
-	const L = $derived(layout(tastings, year));
+	const L = $derived(layout(items, year, kind));
 
 	let canvas = $state<HTMLCanvasElement>();
 	let frame = 0;
@@ -49,7 +52,7 @@
 	});
 	onDestroy(() => cancelAnimationFrame(frame));
 
-	const name = (ext: string) => `winelib-${year}-in-wine.${ext}`;
+	const name = (ext: string) => `winelib-${year}-in-${kind === 'wine' ? 'wine' : 'restaurants'}.${ext}`;
 	async function deliver(blob: Blob, filename: string) {
 		const file = new File([blob], filename, { type: blob.type });
 		try {
@@ -103,10 +106,14 @@
 <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && !recording && onclose()}>
 	<div class="sheet card" role="dialog" aria-modal="true" aria-label="A year in wine">
 		<div class="head">
-			<h2>A year in wine</h2>
+			<h2>A year {kind === 'wine' ? 'in wine' : 'in restaurants'}</h2>
 			<button class="close" onclick={onclose} disabled={recording} aria-label="Close">✕</button>
 		</div>
 		<div class="controls">
+			<div class="seg" role="group" aria-label="What">
+				<button class:on={kind === 'wine'} disabled={recording} onclick={() => (kind = 'wine')}>Wines</button>
+				<button class:on={kind === 'restaurants'} disabled={recording || !meals.length} onclick={() => (kind = 'restaurants')}>Restaurants</button>
+			</div>
 			<select aria-label="Year" bind:value={year} disabled={recording}>
 				{#each years as y (y)}<option value={y}>{y}</option>{/each}
 			</select>
@@ -116,10 +123,10 @@
 			</div>
 			<button class="btn" onclick={() => play()} disabled={recording || !L.count}>↻ Replay</button>
 		</div>
-		<canvas bind:this={canvas} width={W} height={H} aria-label="{L.count} wines in {year}, by month then by region"></canvas>
-		{#if !L.count}<p class="muted small">No tastings in {year} with these filters.</p>{/if}
+		<canvas bind:this={canvas} width={W} height={H} aria-label={kind === 'wine' ? `${L.count} wines in ${year}, by month then by region` : `${L.count} restaurant meals in ${year}, by month then by country`}></canvas>
+		{#if !L.count}<p class="muted small">Nothing in {year}{kind === 'wine' ? ' with these filters' : ''}.</p>{/if}
 		<div class="foot">
-			<span class="muted small">The page's filters apply (a region, a colour…), not its period.</span>
+			<span class="muted small">{kind === 'wine' ? 'The page’s filters apply (a region, a colour…), not its period.' : 'Every meal out: restaurants, bistros and bars, one a day at each.'}</span>
 			{#if error}<span class="error">{error}</span>{/if}
 			<button class="btn" onclick={savePicture} disabled={recording || !L.count}>{canShare ? 'Picture…' : '↓ Picture'}</button>
 			<button class="btn primary" onclick={saveVideo} disabled={recording || !L.count}>

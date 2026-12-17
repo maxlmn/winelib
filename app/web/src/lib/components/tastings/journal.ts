@@ -203,3 +203,33 @@ export function toMarkdown(journal: Journal, tastings: Tasting[]): string {
 	}
 	return lines.join('\n');
 }
+
+/** A place to eat out: its type says it ("Restaurant", "Sushi Restaurant", "Wine Bar", "Bistro"...) or it has stars;
+ * not a home, a friend's, a winery, an office or a flight */
+export const isRestaurant = (p: Place | undefined | null) =>
+	!!p && ((p.stars ?? 0) > 0 || /restaurant|bistro|brasserie|trattoria|osteria|izakaya|pizzeria|\bbar\b/i.test(p.type ?? ''));
+
+/** The restaurant meals: one a day at a place (its wines, or a visit without wine), with the place's country and
+ * stars. Countries written differently ("SIngapore", "Singapore") counted as one, written as most often. */
+export function restaurantMeals(journal: Journal): { date: string; group: string | null; stars: number }[] {
+	const meals = new Map<string, Place>();
+	const add = (date: string, id: number | null) => {
+		const p = id ? journal.places[id] : undefined;
+		if (date && isRestaurant(p)) meals.set(`${date}|${id}`, p!);
+	};
+	for (const t of journal.tastings) add(t.date, t.place_id);
+	for (const v of journal.visits) add(v.date, v.place_id);
+	const spellings = new Map<string, Map<string, number>>();
+	for (const p of meals.values()) {
+		const c = p.country?.trim();
+		if (!c) continue;
+		const forms = spellings.get(c.toLowerCase()) ?? new Map<string, number>();
+		forms.set(c, (forms.get(c) ?? 0) + 1);
+		spellings.set(c.toLowerCase(), forms);
+	}
+	const written = (c: string | null | undefined) => {
+		const forms = c?.trim() ? spellings.get(c.trim().toLowerCase()) : undefined;
+		return forms ? [...forms.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
+	};
+	return [...meals.entries()].map(([key, p]) => ({ date: key.split('|')[0], group: written(p.country), stars: p.stars ?? 0 }));
+}

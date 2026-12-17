@@ -13,7 +13,7 @@
 	import HomeMap from '#lib/components/home/HomeMap.svelte';
 	import type { Tasting } from '#lib/api/tastings.ts';
 	import {
-		LIST_KEYS, PERIODS, activeCount, emptyFilters, grapeOptions, filterTastings, filterVisits, fromParams, isoDay, occasions, options,
+		LIST_KEYS, PERIODS, activeCount, emptyFilters, grapeOptions, filterTastings, filterVisits, fromParams, isoDay, occasions, options, restaurantMeals,
 		stats, toMarkdown, toParams, wineName
 	} from '#lib/components/tastings/journal.ts';
 	import type { ListKey, Period, TastingFilters } from '#lib/components/tastings/journal.ts';
@@ -64,7 +64,10 @@
 	const tastings = $derived(filterTastings(journal.tastings, filters));
 	// a year in wine: the filters' wines (a region, a colour…) over every year, the year chosen there
 	let yearOpen = $state(false);
-	const yearTastings = $derived(yearOpen ? filterTastings(journal.tastings, { ...filters, period: 'all' }) : []);
+	const yearTastings = $derived(
+		yearOpen ? filterTastings(journal.tastings, { ...filters, period: 'all' }).map((t) => ({ ...t, group: t.region === 'Unknown' ? null : t.region })) : []
+	);
+	const yearMeals = $derived(yearOpen ? restaurantMeals(journal) : []);
 	const visits = $derived(filterVisits(journal, filters));
 	const cards = $derived(occasions(journal, tastings, visits));
 	// with nothing pointed at, the latest tasting shown: the latest evening's last wine
@@ -144,11 +147,11 @@
 				aria-label="Write the last evening's notes"><Icon name="edit" size={15} /></a
 			>
 		{/if}
-		<button class="btn" onclick={() => (yearOpen = true)} disabled={!journal.tastings.length} title="Your year's wines as dots: by month as you drank them, then by region">A year in wine</button>
+		<button class="btn" onclick={() => (yearOpen = true)} disabled={!journal.tastings.length} title="Your year's wines, or restaurant meals, as dots: by month, then by region or country">A year in wine</button>
 		<button class="btn" onclick={exportMarkdown} disabled={!tastings.length}>↓ Export</button>
 	</div>
 </div>
-{#if yearOpen}<YearInWine tastings={yearTastings} onclose={() => (yearOpen = false)} />{/if}
+{#if yearOpen}<YearInWine wines={yearTastings} meals={yearMeals} onclose={() => (yearOpen = false)} />{/if}
 
 {#if onMap}
 	<HomeMap full by="tasted" {focus} />
