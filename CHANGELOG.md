@@ -9,6 +9,8 @@
   their country's colour, their Michelin stars on them; then by country, the starred first, with the year's stars.
 - A year in restaurants: a restaurant's meals gather into one circle, sized by them, the restaurants clustered by
   country; the largest named in their circle with their meals.
+- A year in restaurants ranks a dozen restaurants by their meals, every three-star among them: numbered on their
+  circle and listed with their stars and meals; the countries on a line or two above.
 
 ## v0.9.5
 

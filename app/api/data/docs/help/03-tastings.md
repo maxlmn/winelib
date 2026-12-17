@@ -49,5 +49,6 @@ apply (only the reds, only Burgundy…), not its period. Save the mosaic as a pi
 
 **Restaurants**, in the same window, does the same with your meals out: one a day at each restaurant, bistro or bar
 (by its place's type, or its stars), as plates in their country's colour with their Michelin stars on them. They
-gather by country, one circle a restaurant (the more meals, the bigger), the largest named in it, with the year's
-one-, two- and three-star meals and its stars in all.
+gather by country, one circle a restaurant (the more meals, the bigger). A dozen are ranked by their meals, every
+three-star among them: numbered on their circle (the largest named in it) and listed under the countries. Then the
+year's one-, two- and three-star meals and its stars in all.
