@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A year in wine (Tasting Notes): the year's wines as dots, appearing in the order they were drunk in their month's
+  column, then gathering into a mosaic by region with each one's count and share. Light or dark; the page's filters
+  apply. Saved as a picture or a video (4:5), or shared from a phone.
+
 ## v0.9.5
 
 - A new logo, the "poured pin": a map pin half filled with wine, in two flat colours, with no outlines. It reads

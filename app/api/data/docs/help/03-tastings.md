@@ -38,3 +38,11 @@ The period (this year, the last 30 days, all time or your own dates) and the fil
 **Share** on a tasting's page makes a sticker for a story, Strava-style: the wine and your note, when and where; or
 the whole evening, its wines in order with their notes, framed like the journal's cards. A transparent PNG (white or dark text) to lay over a photo, or a solid card.
 On a phone, **Share…** sends it to Instagram or anywhere; elsewhere, **Download PNG**.
+
+## A year in wine
+
+**A year in wine**, at the top of Tasting Notes, plays a year's wines as dots (a bottle seen end-on: its region's
+colour, the wine's as the cork). They appear in the order you drank them, stacked by month, then gather into one
+mosaic by region with each region's count and share. Pick the year, a light or dark background; the page's filters
+apply (only the reds, only Burgundy…), not its period. Save the mosaic as a picture or the whole of it as a video
+(4:5, for a post); on a phone, **Picture…** and **Video…** open the share sheet.
