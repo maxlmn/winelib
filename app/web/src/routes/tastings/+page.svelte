@@ -9,6 +9,7 @@
 	import TastingMap from '#lib/components/tastings/TastingMap.svelte';
 	import TastingTable from '#lib/components/tastings/TastingTable.svelte';
 	import TastingTrends from '#lib/components/tastings/TastingTrends.svelte';
+	import YearInWine from '#lib/components/tastings/YearInWine.svelte';
 	import HomeMap from '#lib/components/home/HomeMap.svelte';
 	import type { Tasting } from '#lib/api/tastings.ts';
 	import {
@@ -61,6 +62,9 @@
 	const selectedPlace = $derived(Number(params.get('place')) || null);
 
 	const tastings = $derived(filterTastings(journal.tastings, filters));
+	// a year in wine: the filters' wines (a region, a colour…) over every year, the year chosen there
+	let yearOpen = $state(false);
+	const yearTastings = $derived(yearOpen ? filterTastings(journal.tastings, { ...filters, period: 'all' }) : []);
 	const visits = $derived(filterVisits(journal, filters));
 	const cards = $derived(occasions(journal, tastings, visits));
 	// with nothing pointed at, the latest tasting shown: the latest evening's last wine
@@ -140,9 +144,11 @@
 				aria-label="Write the last evening's notes"><Icon name="edit" size={15} /></a
 			>
 		{/if}
+		<button class="btn" onclick={() => (yearOpen = true)} disabled={!journal.tastings.length} title="Your year's wines as dots: by month as you drank them, then by region">A year in wine</button>
 		<button class="btn" onclick={exportMarkdown} disabled={!tastings.length}>↓ Export</button>
 	</div>
 </div>
+{#if yearOpen}<YearInWine tastings={yearTastings} onclose={() => (yearOpen = false)} />{/if}
 
 {#if onMap}
 	<HomeMap full by="tasted" {focus} />
