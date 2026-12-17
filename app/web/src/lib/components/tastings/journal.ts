@@ -211,7 +211,7 @@ export const isRestaurant = (p: Place | undefined | null) =>
 
 /** The restaurant meals: one a day at a place (its wines, or a visit without wine), with the place's country and
  * stars. Countries written differently ("SIngapore", "Singapore") counted as one, written as most often. */
-export function restaurantMeals(journal: Journal): { date: string; group: string | null; stars: number }[] {
+export function restaurantMeals(journal: Journal): { date: string; group: string | null; stars: number; place: string; name: string }[] {
 	const meals = new Map<string, Place>();
 	const add = (date: string, id: number | null) => {
 		const p = id ? journal.places[id] : undefined;
@@ -231,5 +231,7 @@ export function restaurantMeals(journal: Journal): { date: string; group: string
 		const forms = c?.trim() ? spellings.get(c.trim().toLowerCase()) : undefined;
 		return forms ? [...forms.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
 	};
-	return [...meals.entries()].map(([key, p]) => ({ date: key.split('|')[0], group: written(p.country), stars: p.stars ?? 0 }));
+	return [...meals.entries()].map(([key, p]) => ({
+		date: key.split('|')[0], group: written(p.country), stars: p.stars ?? 0, place: String(p.id), name: p.name
+	}));
 }

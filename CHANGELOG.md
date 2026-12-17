@@ -7,6 +7,8 @@
   apply. Saved as a picture or a video (4:5), or shared from a phone.
 - A year in restaurants, beside it: the year's meals out (one a day at each restaurant, bistro or bar) as plates in
   their country's colour, their Michelin stars on them; then by country, the starred first, with the year's stars.
+- A year in restaurants: a restaurant's meals gather into one circle, sized by them, the restaurants clustered by
+  country; the largest named in their circle with their meals.
 
 ## v0.9.5
 
