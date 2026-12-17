@@ -89,3 +89,14 @@ def test_all_lists_what_search_finds_with_its_fields(client):
     assert by[("grape", "Cabernet Franc")]["fields"] == ["Cabernet Franc", "Breton"]
     found = client.get("/api/search", params={"q": "rougeard", "limit": 50}).json()["results"]
     assert all({k: e[k] for k in r} == r for r in found for e in [by[(r["kind"], r["title"])]])  # the same entries
+
+
+def test_what_the_app_writes_is_found_at_once(client):
+    """search keeps its rows ready between queries: an addition, a rename or a deletion shows straight away"""
+    assert titles(client, "naudin", "producer") == ["Domaine du Clos Naudin"]
+    pid = client.post("/api/producers", json={"name": "Domaine Huet"}).json()["id"]
+    assert titles(client, "huet", "producer") == ["Domaine Huet"]
+    assert client.put(f"/api/producers/{pid}", json={"name": "Huet l'Échansonne"}).status_code == 200
+    assert titles(client, "echansonne", "producer") == ["Huet l'Échansonne"]
+    assert client.delete(f"/api/producers/{pid}").status_code == 200
+    assert titles(client, "huet", "producer") == []

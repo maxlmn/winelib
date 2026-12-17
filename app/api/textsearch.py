@@ -51,6 +51,45 @@ def matches(q, *fields, typos=False):
     return 0 if head.startswith(fold(q).strip()) else 1 if any(head.startswith(w) for w in words) else 2
 
 
+class Index:
+    """rows ready to search many times: their fields folded once, not on every query; for typos, each word of
+    theirs listed once with the rows it is in (a query's word is compared with each word, not each row)"""
+
+    def __init__(self, rows, fields):
+        self.rows = rows
+        self.hay = [tuple(fold(f) for f in fields(row)) for row in rows]
+        self._vocab = None
+
+    def _near(self, w):
+        """the rows with a word one letter off w"""
+        if self._vocab is None:
+            self._vocab = {}
+            for i, hay in enumerate(self.hay):
+                for h in hay:
+                    for x in re.findall(r"[a-z0-9]+", h):
+                        self._vocab.setdefault(x, set()).add(i)
+        return set().union(*(ids for x, ids in self._vocab.items() if abs(len(x) - len(w)) <= 1 and one_off(w, x)))
+
+    def search(self, q, limit):
+        """as search(rows, q, fields, limit)"""
+        if not q or not q.strip():
+            return self.rows[:limit]
+        fq = fold(q)
+        ws, whole = fq.split(), fq.strip()
+        having = {w: {i for i, hay in enumerate(self.hay) if any(w in h for h in hay)} for w in set(ws)}
+        found = set.intersection(*having.values())
+
+        def rank(i):
+            head = self.hay[i][0]
+            return 0 if head.startswith(whole) else 1 if any(head.startswith(w) for w in ws) else 2
+
+        ranked = [(rank(i), i) for i in found]
+        if len(ranked) < limit and any(len(w) >= 5 for w in ws):
+            loose = set.intersection(*(having[w] | (self._near(w) if len(w) >= 5 else set()) for w in set(ws)))
+            ranked += [(3, i) for i in loose - found]
+        return [self.rows[i] for _, i in sorted(ranked)[:limit]]
+
+
 def search(rows, q, fields, limit):
     """The best `limit` rows for query q; `fields(row)` gives the texts to match, the first one ranks. Short of
     `limit`, the rows one letter off follow ("fournaux" finds "Aux Fourneaux")."""
