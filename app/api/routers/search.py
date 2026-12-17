@@ -1,9 +1,13 @@
 """Global search (⌘K): producers, wines, places, appellations and vineyards by name, ignoring accents."""
+import threading
+import time
+
 from fastapi import APIRouter, Depends
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from db import Appellation, Place, Producer, Region, Varietal, Vineyard, Wine, get_session
-from textsearch import fold, search as rank
+from textsearch import Index, fold
 
 router = APIRouter()
 
@@ -61,13 +65,38 @@ def _sorted(kind, rows):
     return rows if kind == "wine" else sorted(rows, key=lambda r: fold(r[1]))
 
 
+# Everything search finds, loaded and folded once: rebuilt after the app writes to the database (any session's
+# flush or bulk update / delete), and at the latest every couple of minutes (a script writing to it directly).
+MAX_AGE = 120
+_index = {"at": 0.0, "kinds": None, "stale": True}
+_lock = threading.Lock()
+
+
+def _stale(*_):
+    _index["stale"] = True
+
+
+event.listen(Session, "after_flush", _stale)
+event.listen(Session, "do_orm_execute", lambda ctx: _stale() if ctx.is_update or ctx.is_delete else None)
+
+
+def _kinds_indexed(session):
+    with _lock:
+        if _index["stale"] or time.monotonic() - _index["at"] > MAX_AGE:
+            _index["stale"] = False  # (a write while building marks it again)
+            _index["kinds"] = [(kind, Index(_sorted(kind, rows), fields), entry)
+                               for kind, rows, fields, entry in _kinds(session)]
+            _index["at"] = time.monotonic()
+        return _index["kinds"]
+
+
 @router.get("/api/search")
 def search(q: str = "", limit: int = 6, session: Session = Depends(get_session)):
     if len(q.strip()) < 2:
         return {"results": []}
     return {"results": [{"kind": kind, "id": r[0], **entry(r)}
-                        for kind, rows, fields, entry in _kinds(session)
-                        for r in rank(_sorted(kind, rows), q, fields, limit)]}
+                        for kind, index, entry in _kinds_indexed(session)
+                        for r in index.search(q, limit)]}
 
 
 @router.get("/api/search/all")

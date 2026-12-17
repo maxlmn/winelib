@@ -14,6 +14,8 @@
 - A year in wine by vintage: the wines gather into a column for every vintage, then non-vintage; a busy vintage
   grows wider rather than taller, so every one fits at one dot size; by region within one, with the oldest, the most drunk and the median vintage. One
   continuous video: by month, by region, then by vintage.
+- Faster search (Ctrl K): what it searches is kept ready between keystrokes, its names folded once, rebuilt when
+  something changes; a query answers in tens of milliseconds, not half a second.
 
 ## v0.9.5
 
