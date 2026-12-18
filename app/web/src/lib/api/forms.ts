@@ -322,9 +322,9 @@ export function wineDraft(w: WineForm): WineDraft {
 	};
 }
 
-/** "New Vintage": same wine, blank vintage and disgorgement. */
+/** "New Vintage": same wine, blank vintage, disgorgement and drinking window (all belong to one vintage). */
 export const newVintageDraft = (w: WineForm): WineDraft => ({
-	...wineDraft(w), vintage: '', disgorgement_date: ''
+	...wineDraft(w), vintage: '', disgorgement_date: '', drink_window_start: null, drink_window_end: null
 });
 
 export function toWineIn(d: WineDraft) {
