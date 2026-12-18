@@ -700,12 +700,12 @@ TASKS = {
                    "description": "A CSV of one critic's reviews (an export, your notes): producer, cuvée, vintage, "
                                   "colour, grape, appellation, score, note, link, date, recognised by their header. "
                                   "Scores go to the wines you have; the others are added as new wines."},
-    "places": {"group": "Maps and places", "title": "Place coordinates", "fn": _places, "preview": True, "writes": True, "limit": 10, "unit": "places",
+    "places": {"nightly": True, "group": "Maps and places", "title": "Place coordinates", "fn": _places, "preview": True, "writes": True, "limit": 10, "unit": "places",
                "description": "Find places without coordinates on OpenStreetMap (one per second)."},
-    "lwin": {"group": "LWIN and prices", "title": "LWIN codes", "fn": _lwin, "preview": True, "writes": True, "unavailable": _no_lwin_list,
+    "lwin": {"nightly": True, "group": "LWIN and prices", "title": "LWIN codes", "fn": _lwin, "preview": True, "writes": True, "unavailable": _no_lwin_list,
              "description": "Match cellar wines without an LWIN to the Liv-ex list (needed for market prices). A run "
                             "saves only sure matches; the others are listed to pick in the wine form."},
-    "prices": {"group": "LWIN and prices", "title": "Market prices", "fn": _prices, "preview": True, "writes": True, "unavailable": _no_price_source,
+    "prices": {"nightly": True, "group": "LWIN and prices", "title": "Market prices", "fn": _prices, "preview": True, "writes": True, "unavailable": _no_price_source,
                "description": "Refresh the market price of every cellar bottle with an LWIN, except those already "
                               f"priced in the last {PRICE_MAX_AGE_DAYS} days: Bordeaux Index (your portfolio, "
                               "else its LiveTrade market), WineLabs.ai for wines BI doesn't quote."},
@@ -736,7 +736,7 @@ TASKS = {
     "shape_links": {"group": "Maps and places", "title": "Shape links", "fn": _shape_links, "preview": True, "writes": True,
                     "description": "Link appellations and vineyards to their outline in the shape store (after "
                                    "adding some, or a rebuilt store): what changes, and what has no outline."},
-    "backup": {"group": "Backup", "title": "Backup", "fn": _backup, "preview": False, "writes": False,
+    "backup": {"nightly": True, "group": "Backup", "title": "Backup", "fn": _backup, "preview": False, "writes": False,
                "description": "Every main table to CSV, in a new folder of backups/; with a SQLite database, a copy "
                               "of it too (a Postgres database isn't copied: dump it with pg_dump); the tasting "
                               "photos in a zip when they changed. The last ten of each are kept (two of the photos)."},
@@ -760,13 +760,43 @@ def maintenance():
                    "upload": t.get("upload", False), "critic": t.get("critic", False),
                    # what it needs first (an integration, an address), shown instead of its buttons
                    "unavailable": t["unavailable"]() if t.get("unavailable") else None,
-                   "last": last.get(k)}
+                   "nightly": t.get("nightly", False), "last": last.get(k)}
                   for k, t in TASKS.items() if not t.get("hidden")],
         "groups": GROUPS,
         # every task's group, the hidden ones too: the job's panel opens under it
         "task_groups": {k: t["group"] for k, t in TASKS.items()},
         "job": job.public() if job else None,
+        "night": _night(),
     }
+
+
+def _night():
+    import nightly
+    s = settings.current
+    return {"tasks": [t for t in s.nightly if TASKS.get(t, {}).get("nightly")], "time": s.nightly_time,
+            "last": nightly.last()}
+
+
+class NightlyBody(BaseModel):
+    tasks: list[str] = []
+    time: str | None = None
+
+
+@router.put("/api/maintenance/nightly")
+def set_nightly(body: NightlyBody, session: Session = Depends(get_session)):
+    """The tasks ticked "Every night", and the time they run."""
+    unknown = [t for t in body.tasks if not TASKS.get(t, {}).get("nightly")]
+    if unknown:
+        raise HTTPException(400, f"Not a nightly task: {', '.join(unknown)}")
+    update = {"nightly": [k for k in TASKS if k in body.tasks]}  # the page's order
+    if body.time is not None:
+        update["nightly_time"] = body.time
+    try:
+        new = settings.Settings.model_validate({**settings.load(session).model_dump(), **update})
+    except ValueError as e:
+        raise HTTPException(422, str(e).splitlines()[-1] if str(e) else "Invalid")
+    settings.save(session, new)
+    return _night()
 
 
 class MergePair(BaseModel):

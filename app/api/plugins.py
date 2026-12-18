@@ -70,7 +70,9 @@ class Api:
 
     def maintenance_task(self, id, **task):
         """A Maintenance card: group, title, description, fn(session, job), preview, writes, and optionally limit,
-        unit, hidden, params(body, commit) -> the job's params (raising HTTPException for a bad request)."""
+        unit, hidden, unavailable() -> what it needs first (or None), nightly (can be ticked "Every night": a run with
+        no params but its limit, nightly.py), params(body, commit) -> the job's params (raising HTTPException for a
+        bad request)."""
         from routers import maintenance
         if task.get("group") not in maintenance.GROUPS:
             self.maintenance_group(task.get("group") or self.name)

@@ -14,6 +14,9 @@
 - A year in wine by vintage: the wines gather into a column for every vintage, then non-vintage; a busy vintage
   grows wider rather than taller, so every one fits at one dot size; by region within one, with the oldest, the most drunk and the median vintage. One
   continuous video: by month, by region, then by vintage.
+- Every night (Settings › Maintenance): tick "Every night" on Market prices, LWIN codes, Place coordinates, Backup or
+  a plug-in's task, and pick the time; they run one after the other at that time on the server's clock, each its
+  usual run. Last night's outcome, task by task, shows above the cards.
 - Faster search (Ctrl K): what it searches is kept ready between keystrokes, its names folded once, rebuilt when
   something changes; a query answers in tens of milliseconds, not half a second.
 

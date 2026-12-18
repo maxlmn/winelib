@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 import geo
 import migrate
+import nightly
 import plugins
 import reference
 import routers
@@ -34,6 +35,7 @@ async def lifespan(app):
     reference.update(engine)  # what a newer version ships, by stable key (never overwriting, never re-adding)
     # The shape store is read once in the background, not on the first map request
     threading.Thread(target=geo.warm, name="warm-geo", daemon=True).start()
+    nightly.start()  # the Maintenance tasks ticked "Every night"
     yield
 
 
