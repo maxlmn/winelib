@@ -49,6 +49,9 @@ class Settings(BaseModel):
     # The critic whose score sorts the lists and ranks a vintage's best rated (every critic's is shown); none until
     # chosen, or the first critic scores are added for
     preferred_critic: str = ""
+    # Maintenance tasks run every night (nightly.py), in the Maintenance page's order, at this time (server's clock)
+    nightly: list[str] = []
+    nightly_time: str = "03:00"
 
     @field_validator("exchange_rates")
     @classmethod
@@ -67,6 +70,15 @@ class Settings(BaseModel):
     @classmethod
     def _basemap(cls, v):
         return "plain" if v == "topo" else v  # Terrain, chosen before it went (October 2026)
+
+    @field_validator("nightly_time")
+    @classmethod
+    def _nightly_time(cls, v):
+        import re
+        m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*", v or "")
+        if not m or int(m[1]) > 23 or int(m[2]) > 59:
+            raise ValueError("nightly time must be HH:MM")
+        return f"{int(m[1]):02d}:{m[2]}"
 
     @field_validator("currency")
     @classmethod

@@ -38,3 +38,11 @@ Home Screen** (iPhone, Safari) or **Install app** (Android, Chrome; on a compute
 bar). The app keeps its own files on the phone, so it opens at once; your data stays on your server, so the phone
 needs to reach it: at home on the same Wi-Fi, elsewhere through Tailscale or your own sign-in in front. Installing
 needs an https address (Tailscale gives one: `tailscale serve`), or the computer itself (`localhost`).
+
+## Every night
+
+Some Maintenance tasks can run by themselves every night: tick **Every night** on their card (Market prices, LWIN
+codes, Place coordinates, Backup, and a plug-in's that offers it), and pick the time above the cards. They run one
+after the other at that time, on the server's clock, as if you had pressed Run (with the card's usual limit). Above
+the cards, **Last night** lists how each one went. WineLib has to be running then: a night it missed isn't caught up
+the next morning.

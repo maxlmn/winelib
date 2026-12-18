@@ -17,6 +17,7 @@ from sqlalchemy.orm import sessionmaker
 API_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, API_DIR)
 
+os.environ.setdefault("NIGHTLY", "off")  # no nightly thread in the tests (nightly.py)
 import db  # noqa: E402
 import geo  # noqa: E402
 import paths  # noqa: E402

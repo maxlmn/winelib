@@ -68,7 +68,20 @@
 		critic: boolean;
 		/** what it needs first (an integration, an address): shown instead of its buttons */
 		unavailable: string | null;
+		/** can be ticked "Every night" (app/api/nightly.py) */
+		nightly: boolean;
 		last: Job | null;
+	}
+	/** The tasks run every night, their time (the server's clock), and how the last night went */
+	interface Night {
+		tasks: string[];
+		time: string;
+		last: {
+			date: string;
+			started: number;
+			finished: number | null;
+			results: { task: string; title: string; status: Job['status'] | 'skipped'; summary: string | null }[];
+		} | null;
 	}
 	interface Backup {
 		name: string;
@@ -78,6 +91,7 @@
 	}
 
 	let tasks = $state<Task[]>([]);
+	let night = $state<Night>({ tasks: [], time: '03:00', last: null });
 	// A preview to tick: ticks, and the suggestions drawn as wine cards edited (key -> the wine as corrected)
 	let ticked = $state<Record<string, boolean>>({});
 	let edits = $state<Record<string, WineEdit | undefined>>({});
@@ -140,7 +154,7 @@
 		let m, b;
 		try {
 			[m, b] = await Promise.all([
-				request<{ tasks: Task[]; groups: typeof groups; task_groups: typeof taskGroups; job: typeof job }>('/api/maintenance'),
+				request<{ tasks: Task[]; groups: typeof groups; task_groups: typeof taskGroups; job: typeof job; night: Night }>('/api/maintenance'),
 				request<typeof backups>('/api/maintenance/backups')
 			]);
 		} catch (e) {
@@ -153,6 +167,7 @@
 		groups = m.groups;
 		taskGroups = m.task_groups;
 		job = m.job;
+		night = m.night ?? night;
 		backups = b;
 		for (const t of tasks) if (t.limit && !(t.id in limits)) limits[t.id] = t.limit;
 		await opened();
@@ -253,6 +268,20 @@
 		}
 	}
 
+	async function saveNight(tasks: string[], time = night.time) {
+		try {
+			night = await request<Night>('/api/maintenance/nightly', {
+				method: 'PUT',
+				body: { tasks, time }
+			});
+		} catch (e) {
+			error = messageOf(e);
+		}
+	}
+	const tickNight = (id: string, on: boolean) =>
+		saveNight(on ? [...night.tasks, id] : night.tasks.filter((t) => t !== id));
+	const nightTitles = $derived(night.tasks.map((id) => tasks.find((t) => t.id === id)?.title ?? id));
+
 	const stop = () => request('/api/maintenance/job/stop', { method: 'POST' }).catch((e) => (error = messageOf(e)));
 
 	const when = (s: number) =>
@@ -263,6 +292,7 @@
 	// The tasks that link wines to a place, each seen on its map first
 	const LINKS = ['lieux_dits', 'vineyards'];
 	const STATUS: Record<Job['status'], string> = { running: 'Running…', done: 'Done', failed: 'Failed', stopped: 'Stopped' };
+	const NIGHT_STATUS: Record<string, string> = { ...STATUS, skipped: 'Skipped' };
 
 	onMount(load);
 </script>
@@ -381,6 +411,28 @@
 <section class="card wide maint" id="maintenance">
 	<h2>Maintenance</h2>
 	<p class="muted intro">Tidy, import and enrich your data, as background jobs. Tasks that change data show a preview first.</p>
+	<div class="night">
+		<label class="small">
+			Every night at
+			<input type="time" value={night.time} onchange={(e) => saveNight(night.tasks, (e.currentTarget as HTMLInputElement).value)} />
+		</label>
+		<span class="small">
+			{#if nightTitles.length}{nightTitles.join(' · ')}{:else}<span class="muted">nothing yet: tick “Every night” on a task below</span>{/if}
+		</span>
+		{#if night.last}
+			{@const bad = night.last.results.filter((r) => r.status === 'failed').length}
+			<details class="night-last">
+				<summary class="muted small" class:bad>
+					Last night ({night.last.date}): {night.last.finished ? (bad ? `${bad} failed` : 'all done') : 'running…'}
+				</summary>
+				<ul class="items">
+					{#each night.last.results as r (r.task)}
+						<li class:bad={r.status === 'failed'}>{r.title}: {NIGHT_STATUS[r.status] ?? r.status}{r.summary ? ` · ${r.summary}` : ''}</li>
+					{/each}
+				</ul>
+			</details>
+		{/if}
+	</div>
 
 	{#if error}<p class="error">{error}</p>{/if}
 	{#each groups as g (g)}
@@ -409,6 +461,12 @@
 								<datalist id="maint-critics">{#each critics as c (c)}<option value={c}></option>{/each}</datalist>
 							</label>
 							{/if}
+						{/if}
+						{#if t.nightly && !t.unavailable}
+							<label class="every small" title="Run it every night at {night.time}{t.limit ? `, ${t.limit} ${t.unit ?? ''} at most` : ''}">
+								<input type="checkbox" checked={night.tasks.includes(t.id)} onchange={(e) => tickNight(t.id, (e.currentTarget as HTMLInputElement).checked)} />
+								Every night
+							</label>
 						{/if}
 						{#if t.limit}
 							<label class="limit" title="How many {t.unit ?? ''}">
@@ -460,6 +518,33 @@
 		margin: 4px 0 0;
 		color: var(--muted);
 		font-style: italic;
+	}
+	.night {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 6px 12px;
+		margin: 0 0 4px;
+	}
+	.night input[type='time'] {
+		padding: 2px 4px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+	}
+	.night-last {
+		flex-basis: 100%;
+	}
+	.night .bad {
+		color: var(--danger, #c0392b);
+	}
+	.every {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		color: var(--muted);
 	}
 	.actions.hidden {
 		display: none;
