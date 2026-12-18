@@ -17,6 +17,7 @@
 - Every night (Settings › Maintenance): tick "Every night" on Market prices, LWIN codes, Place coordinates, Backup or
   a plug-in's task, and pick the time; they run one after the other at that time on the server's clock, each its
   usual run. Last night's outcome, task by task, shows above the cards.
+- New vintage: the form starts with an empty drinking window; the previous vintage's no longer carries over.
 - Faster search (Ctrl K): what it searches is kept ready between keystrokes, its names folded once, rebuilt when
   something changes; a query answers in tens of milliseconds, not half a second.
 
