@@ -4,17 +4,19 @@
 	import Change from '#lib/components/Change.svelte';
 	import { gbp, pct, plural } from '#lib/format.ts';
 	import { links } from '#lib/links.ts';
+	import BiDetails, { type DetailLine } from '#lib/components/cellar/BiDetails.svelte';
 
 	/** The Bordeaux Index line of the storage card holding your BI bottles (Settings › Bordeaux Index location): BI's
 	 * valuation of them against yours, and what doesn't match, each with its fix (GET /api/bordeaux-index). */
-	type Line = { ref: string; name: string; vintage: string; bottles: number; value: number | null; app: { bottles: number; match: string | null; fix: [number, string][] } };
+	type Line = DetailLine & { app: { fix: [number, string][] } };
 	type AppOnly = { bottle_id: number; producer: string; cuvee: string; vintage: string; qty: number };
 	type Reply = {
 		available: boolean; error: string | null; fetched?: number; lines: Line[]; app_only?: AppOnly[];
-		totals: { bottles: number; value: number; value_matched: number; app_value: number; app_bottles: number; unmatched: number; by_name: number; app_only: number } | null;
+		totals: { bottles: number; cost: number; value: number; value_matched: number; app_value: number; app_bottles: number; unmatched: number; by_name: number; app_only: number } | null;
 	};
 	let reply = $state<Reply | null>(null);
 	let loading = $state(false);
+	let details = $state(false);
 
 	async function load(refresh = false) {
 		loading = true;
@@ -65,6 +67,7 @@
 		<div class="head">
 			<span class="label">Bordeaux Index</span>
 			{#if read}<span class="muted small">read {read}</span>{/if}
+			{#if t && reply.lines.length}<button class="link small details" onclick={() => (details = true)}>Details</button>{/if}
 			<button class="link small" disabled={loading} onclick={() => load(true)}>{loading ? 'Reading…' : 'Refresh'}</button>
 		</div>
 		{#if reply.error}
@@ -108,6 +111,7 @@
 			{/if}
 		{/if}
 	</div>
+	{#if t}<BiDetails open={details} lines={reply.lines} totals={t} {read} onclose={() => (details = false)} />{/if}
 {/if}
 
 <style>
@@ -123,7 +127,7 @@
 		align-items: baseline;
 		gap: 10px;
 	}
-	.head button {
+	.head button:first-of-type {
 		margin-left: auto;
 	}
 	.label {
