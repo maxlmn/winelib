@@ -1,4 +1,6 @@
 ---
+import { join } from 'node:path';
+import sharp from 'sharp';
 // A screenshot in the site's theme: the app's light and dark versions (screenshots/<name>.png, <name>-dark.png),
 // one shown by Starlight's theme switch (data-theme on <html>)
 interface Props {
@@ -11,11 +13,13 @@ interface Props {
 }
 const { name, alt, ext = 'webp', single = false, narrow = false } = Astro.props; // WebP: made from the PNGs by scripts/sync.mjs
 const src = (n: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/screenshots/${n}.${ext}`;
+// its size, so the page doesn't jump as it loads
+const { width, height } = await sharp(join(process.cwd(), 'public', 'screenshots', `${name}.${ext}`)).metadata();
 ---
 
 <figure class:list={['shot', { narrow }]}>
-	<img class:list={{ light: !single }} src={src(name)} alt={alt} loading="lazy" decoding="async" />
-	{!single && <img class="dark" src={src(`${name}-dark`)} alt={alt} loading="lazy" decoding="async" />}
+	<img class:list={{ light: !single }} src={src(name)} {width} {height} alt={alt} loading="lazy" decoding="async" />
+	{!single && <img class="dark" src={src(`${name}-dark`)} {width} {height} alt={alt} loading="lazy" decoding="async" />}
 </figure>
 
 <style>

@@ -1,15 +1,22 @@
 ---
-title: Your wine cellar and tasting journal, on maps
-description: Your wine cellar and tasting journal, on maps. Self-hosted and open source.
+title: "WineLib: your wine cellar and tasting journal, on maps"
+description: A free, open-source wine cellar and tasting journal built on maps, from the appellation down to the vineyard. It runs on your own computer.
 template: splash
 editUrl: false
+head:
+  - tag: title
+    content: "WineLib: your wine cellar and tasting journal, on maps"
+  - tag: script
+    attrs:
+      type: application/ld+json
+    content: '{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WineLib","description":"A wine cellar and tasting journal, on maps. Self-hosted and open source.","applicationCategory":"LifestyleApplication","operatingSystem":"Windows, macOS, Linux, Docker","license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}'
 hero:
-  title: Your cellar and tasting journal, on maps
-  # behind it, the whole width: Les Poyeux on IGN's aerial photo, among Saumur-Champigny's lieux-dits (the app's
-  # screenshots, copied in by scripts/sync.mjs; relative: this page is the site's root, whatever its base path)
+  title: See where your wine comes from
+  # behind it, the whole width: La Landonne on the map with its relief (the app's screenshots, copied in by
+  # scripts/sync.mjs; relative: this page is the site's root, whatever its base path). Lazy: only the theme's is fetched
   image:
-    html: '<div class="hero-map" role="img" aria-label="La Landonne, a steep Côte-Rôtie vineyard, on WineLib&rsquo;s map with its relief"><img class="light" src="screenshots/hero.webp" alt="" /><img class="dark" src="screenshots/hero-dark.webp" alt="" /></div>'
-  tagline: WineLib keeps your bottles and every wine you've tasted, and puts them on the map of the world's appellations, down to the vineyard. It runs on your own computer, so your data stays yours.
+    html: '<div class="hero-map" role="img" aria-label="La Landonne, a steep Côte-Rôtie vineyard, on WineLib&rsquo;s map with its relief"><img class="light" src="screenshots/hero.webp" alt="" loading="lazy" /><img class="dark" src="screenshots/hero-dark.webp" alt="" loading="lazy" /></div>'
+  tagline: WineLib is a cellar and a tasting journal built on a map. Every bottle you keep and every wine you've drunk, on its appellation and down to its vineyard. Free, open source, and on your own computer.
   actions:
     - text: Try the demo
       link: demo/
@@ -26,17 +33,24 @@ hero:
 import Shot from '../../components/Shot.astro';
 import Version from '../../components/Version.astro';
 
-<p style="text-align: center; font-size: var(--sl-text-sm); margin-top: -1rem">The current version is <Version />: <a href="https://github.com/maxlmn/winelib/blob/main/CHANGELOG.md">what's new</a>.</p>
+<ul class="facts">
+<li><b>2,900</b> appellations</li>
+<li><b>91,000</b> French lieux-dits</li>
+<li><b>632</b> grapes and their parents</li>
+<li><b>0</b> accounts, ads or subscriptions</li>
+</ul>
 
-<Shot name="demo" ext="gif" alt="A walk through WineLib: the lists, a search, a wine's vineyard on the map, full size, the cellar's racks" />
+<Shot name="demo" alt="A walk through WineLib: the lists, a search, a wine's vineyard on the map, the cellar's racks" />
+
+<p class="center">The [demo](demo/) is the real app with a sample cellar, read-only: nothing to install or sign up for.</p>
 
 <div class="feature">
 <div>
 ## Every appellation, on the map
 
-Every appellation of France, the EU, the US and Australia, outlined from the official registers, with Burgundy's
-premiers crus. Regions in their colours, and your cellar and tastings on them. A wine's page shows its appellation
-and its vineyard; a region's page shows where what you drink comes from. IGN's aerial photos in France.
+The appellations of France, the EU, the US and Australia, outlined from the official registers, with Burgundy's
+premiers crus. Your cellar and your tastings sit on them, in each region's colour, so you see at a glance what you
+drink and what you've never tried.
 </div>
 <Shot name="worldmap" alt="The world map, wine regions in their colours" />
 </div>
@@ -45,85 +59,131 @@ and its vineyard; a region's page shows where what you drink comes from. IGN's a
 <div>
 ## Down to the lieu-dit
 
-Les Poyeux, Clos des Noëls, Les Gravières: the names on the labels are the lieux-dits of France's land register.
-WineLib draws 91,000 of them across the Loire, Burgundy, Champagne, Beaujolais, Jura, Alsace, Bordeaux and the
-Rhône, each with the appellations it can claim. Click one to make it your wine's vineyard.
+Les Poyeux, Clos des Noëls, Les Gravières: the names on the labels are places in France's land register. WineLib
+draws 91,000 of them, from the Loire to the Rhône, each with the appellations it can claim. Click one to make it your
+wine's vineyard, or draw your own.
 </div>
-<Shot name="lieux-dits" alt="Lieux-dits on the map, with their appellations" />
+<Shot name="lieux-dits" alt="A Santenay premier cru on its vineyard, Les Gravières" />
 </div>
 
 <div class="feature">
 <div>
 ## The lie of the land
 
-Each vineyard's slope, the way it faces and how high it lies, worked out from the terrain under its outline; the
-rock beneath it from France's 1:50,000 geological maps; on the map, its contour lines and its slope shaded from the
-foot to the top. La Landonne: south-east, 29°, on the gneiss of the Pilat.
+How steep the vineyard is, which way it faces, how high it lies and what rock is under it. La Landonne: south-east,
+29° of slope, on the gneiss of the Pilat. The slope comes from open terrain data, the rock from France's
+1:50,000 geological maps.
 </div>
-<Shot name="terroir" alt="A wine's vineyard: its slope, aspect and geology, its contour lines on the map" />
+<Shot name="terroir" alt="La Landonne: its slope, aspect and geology beside its contour lines on the map" />
 </div>
 
 <div class="feature flip">
 <div>
-## Your cellar, rack by rack
+## Your cellar, bottle by bottle
 
-Each place you keep bottles, drawn as a wine rack: a bottle end per bottle in its region's colour, the wine's colour
-as the cork, magnums bigger. Then a shelf map bin by bin, a vintage chart, and what your bottles are worth.
+Each place you keep wine is drawn as a rack, one bottle end per bottle in its region's colour. Filter by colour,
+region, grape or bin; see what's ready to drink, what you paid and what it's worth; print it as a restaurant's wine
+list.
 </div>
-<Shot name="cellar" alt="The cellar as wine racks, bottle ends in their region's colours" />
+<Shot name="cellar" alt="The cellar: bottle ends in their region's colours, the wines listed below, the regions on the map" />
 </div>
 
 <div class="feature">
 <div>
-## Lists, a treasure hunt
+## A journal you'll read again
 
-A critic's top 100, Noble Rot's wines of the decade, the 1855 classification, your wishlist. Each entry ticks
-itself once you've tasted it, and each list is a mosaic of bottle ends that fills in as you go.
+Your tastings by occasion: the dinner, the place, the wines in order, your notes and photos. Share a wine or a whole
+evening as a sticker for your story.
 </div>
-<Shot name="lists" alt="Your lists as mosaics of bottle ends, filled in as you taste" />
+<Shot name="tastings" alt="The tasting journal, by occasion, on the map" />
 </div>
 
-<div class="feature flip">
+<div class="feature flip small">
 <div>
-## A tasting journal
+## Your year in wine
 
-Tastings by occasion (a dinner, a restaurant, a trip), with your notes, ratings and photos, and the places on a
-map. Share any tasting, or a whole evening's wines, as a sticker for your Instagram story.
+Every wine of the year as a dot: month by month, then gathered by region, then by vintage. Save it as a picture or a
+video.
 </div>
-<Shot name="tastings" alt="The tasting journal, by occasion" />
+<Shot name="year" alt="A year in wine: one dot per wine, gathered by region" narrow />
 </div>
 
 <div class="feature">
 <div>
-## The grapes' family
+## Lists to hunt down
 
-635 grapes with their colour, origin and parents (from VIVC), a description of each, and where it's planted. A
-network of every known parent and offspring, with your wines on it.
+A critic's top 100, the 1855 classification, your own wishlist. Entries tick themselves once you've tasted them, and
+each list fills in, bottle end by bottle end.
 </div>
-<Shot name="grape" alt="A grape's page: its description, its family tree and your wines" />
+<Shot name="lists" alt="Lists as mosaics of bottle ends, filled in as you taste" />
 </div>
 
 <div class="feature flip">
 <div>
-## On your phone
+## In your pocket
 
-The same app in a phone layout, installable with its own icon. Reach it from anywhere through your own private
-network (Tailscale, for instance).
+On a phone the page is a sheet over the map: pull it down for the map, up for the list. Add it to your home screen and
+it opens like any app.
 </div>
-<Shot name="mobile" alt="WineLib on a phone" narrow />
+<Shot name="mobile" alt="WineLib on a phone: the home page, the cellar and a wine" />
 </div>
 
-## And more
+## And also
 
-- **A wine list to print**: your cellar or a selection, laid out like a restaurant's, saved as a PDF.
-- **Ask your AI assistant**: an [MCP server](mcp/) lets Claude read your cellar and journal (*what should I open
-  from home tonight?*).
-- **A bottle from photos of its labels**, read by Claude with your own key.
-- **Imports** from CellarTracker, Vivino or any spreadsheet; **export** of everything as JSON or CSV.
-- **Critics' scores** from any critic, **market prices** by LWIN, **style tags**, **blends**, **vintage pages**.
-- **Light or dark**, in nine colour palettes.
+<div class="more">
+<div><b>Bring your cellar</b> Import from CellarTracker, Vivino or a spreadsheet. Export everything as JSON or CSV whenever you like.</div>
+<div><b>The grapes' family tree</b> 632 grapes, their parents and offspring from the VIVC, with your wines on them.</div>
+<div><b>Scores and prices</b> Any critic's scores, and market prices matched by LWIN.</div>
+<div><b>A bottle from its label</b> Photograph the label and Claude fills in the form, with your own API key.</div>
+<div><b>Ask your assistant</b> <a href="mcp/">An MCP server</a> lets an AI assistant read your cellar: "what should I open tonight?"</div>
+<div><b>Make it yours</b> Light or dark, nine colour palettes, and a printable wine list.</div>
+</div>
 
-## Free, and yours
+## Good to know
 
-WineLib is open source (MIT). It runs on your computer or your home server, with Docker or Python: no account, no
-cloud, no subscription. [Install it](install/) in a few minutes.
+<details>
+<summary>Do I need to be technical?</summary>
+
+A little. You start it with one Docker command, or Python and two. After that it's a web page like any other.
+[The install page](install/) goes step by step.
+
+</details>
+
+<details>
+<summary>Can I use it on my phone when I'm out?</summary>
+
+Yes, as long as the computer or NAS running it is on. WineLib has no password of its own, so reach it through a private
+network such as Tailscale, never straight from the internet.
+
+</details>
+
+<details>
+<summary>Where does my data go?</summary>
+
+Into a folder on your machine: the database, your photos, your outlines. There's no WineLib server. The map
+backgrounds, and the optional prices and label reading, are fetched from their own services.
+
+</details>
+
+<details>
+<summary>What does it cost?</summary>
+
+Nothing. It's open source under the MIT licence. Reading labels uses your own Anthropic key, which Anthropic bills.
+
+</details>
+
+<div class="start">
+
+## Start with your own bottles
+
+Save [docker-compose.yml](https://github.com/maxlmn/winelib/blob/main/docker-compose.yml) in a folder, then:
+
+```bash
+docker compose up -d
+```
+
+and open http://localhost:8000. No Docker? [Use Python](install/#with-python).
+
+<Version /> · [what's new](https://github.com/maxlmn/winelib/blob/main/CHANGELOG.md)
+
+</div>

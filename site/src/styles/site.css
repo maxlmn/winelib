@@ -27,6 +27,62 @@
 	--sl-color-black: #f7f6f4;
 }
 
+/* The home page, wider than the manual: its pictures are whole screens of the app */
+:root[data-has-hero]:not([data-has-sidebar]) {
+	--sl-content-width: 76rem;
+}
+.facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: 1rem;
+	margin-block: 2rem 2.5rem;
+	padding: 0;
+	list-style: none;
+	text-align: center;
+}
+.facts li {
+	margin: 0;
+	color: var(--sl-color-gray-3);
+	font-size: var(--sl-text-sm);
+}
+.facts b {
+	display: block;
+	color: var(--sl-color-text-accent);
+	font-size: var(--sl-text-3xl);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+}
+.center {
+	text-align: center;
+}
+.more {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+	gap: 1rem;
+	margin-top: 1.5rem;
+}
+.more > div {
+	margin: 0;
+	padding: 1rem 1.25rem;
+	border: 1px solid var(--sl-color-hairline);
+	border-radius: 0.75rem;
+	font-size: var(--sl-text-sm);
+}
+.more b {
+	display: block;
+	margin-bottom: 0.25rem;
+	font-size: var(--sl-text-base);
+	color: var(--sl-color-white);
+}
+.start {
+	max-width: 44rem;
+	margin: 5rem auto 0;
+	text-align: center;
+}
+.start .expressive-code {
+	text-align: left;
+}
+
 /* The home page: features as alternating text and picture */
 .feature {
 	display: grid;
@@ -37,6 +93,10 @@
 @media (min-width: 60rem) {
 	.feature {
 		grid-template-columns: 2fr 3fr;
+	}
+	/* the picture keeps the wide column on either side */
+	.feature.flip {
+		grid-template-columns: 3fr 2fr;
 	}
 	.feature.flip > :first-child {
 		order: 2;
@@ -100,10 +160,21 @@ html {
 			transparent 58rem),
 		linear-gradient(0deg, var(--sl-color-black) 0, transparent 1.5rem);
 }
-/* narrow: the map under the whole text, paler */
+/* narrow: the map on top, the text under it */
 @media (max-width: 50rem) {
+	.hero {
+		min-height: 0;
+		padding-block: 17rem 1rem;
+	}
+	.hero > .hero-html {
+		bottom: auto;
+		height: 19rem;
+	}
+	.hero-map img {
+		object-position: 74% 42%;
+	}
 	.hero-map::after {
-		background: color-mix(in srgb, var(--sl-color-black) 78%, transparent);
+		background: linear-gradient(0deg, var(--sl-color-black) 0, transparent 6rem);
 	}
 }
 :root[data-theme='light'] .hero-map .dark,

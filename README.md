@@ -132,7 +132,7 @@ by region, colour, producer, appellation, grape and vintage.
   <img alt="The summary: highlights, the palette of regions, the breakdowns" src="screenshots/summary.png">
 </picture>
 
-**The grapes' family.** 635 grapes with their colour, origin and parents (from VIVC, the Vitis International Variety
+**The grapes' family.** 632 grapes with their colour, origin and parents (from VIVC, the Vitis International Variety
 Catalogue): a network of every known parent → offspring link, your wines on it, and each grape's family tree.
 
 <picture>
@@ -172,7 +172,7 @@ icon (Add to Home Screen).
 And more:
 
 - **A complete reference**: 129 wine regions, 2,900 appellations (every INAO name, AVA, EU PDO and PGI, and eight
-  other countries' official registers), 635 grapes with their synonyms, ready on the first start.
+  other countries' official registers), 632 grapes with their synonyms, ready on the first start.
 - **Style tags** on wines and tastings (fresh, mineral, for ageing… or your own), to filter the cellar and pick
   tonight's bottle; **lists from criteria**, made once or kept live.
 - **What happened to a bottle**: drunk, gifted, sold or broken, each undoable.
