@@ -33,6 +33,8 @@
 - Tasting form: the wine, date, place, notes and photo; the score, glasses, order, style and tags fold away, and stay open
   if you leave them so.
 - Buttons with words on Home and Tasting Notes, and a wine's region in readable text beside its color.
+- The website: a new home page (the demo and the manual unchanged), larger pictures of the current app, a picture when a
+  link to it is shared; the map first on a phone.
 
 ## v0.9.5
 

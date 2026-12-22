@@ -60,4 +60,7 @@ await Promise.all(
 				.toFile(join(shots, f.replace(/\.(png|jpg)$/, '.webp')))
 		)
 );
+// the walk-through, animated: a WebP too, lighter than the GIF (the README keeps the GIF)
+for (const f of readdirSync(shots).filter((f) => f.endsWith('.gif')))
+	await sharp(join(shots, f), { animated: true }).webp({ quality: 70, effort: 5 }).toFile(join(shots, f.replace(/\.gif$/, '.webp')));
 console.log('sync: guides, about, mcp and screenshots copied from the app');

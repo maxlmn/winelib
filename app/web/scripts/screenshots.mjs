@@ -32,6 +32,13 @@ const landonneVineyard = landonne && (await api(`/api/wines/${landonne.id}`)).vi
 if (landonneVineyard) await Promise.all([api(`/api/vineyards/${landonneVineyard}/relief`), api(`/api/vineyards/${landonneVineyard}/geology`)]);
 const note = (await api('/api/tastings')).tastings.find((t) => /Turque/.test(t.cuvee) && t.notes) ?? (await api('/api/tastings')).tastings.find((t) => t.notes);
 
+/** the year with the most tastings, as the year in wine's menu names it */
+const busiestYear = async () => {
+	const n = {};
+	for (const t of (await api('/api/tastings')).tastings) if (t.date) n[t.date.slice(0, 4)] = (n[t.date.slice(0, 4)] ?? 0) + 1;
+	return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+};
+
 /** name, the page, what to do on it before the picture; phone: the phone's size (the composed "mobile" picture);
  * hero: the website's background (its map alone, wide, a JPEG) */
 const SHOTS = [
@@ -83,6 +90,19 @@ const SHOTS = [
 		name: 'sticker', path: `/tastings/${note.id}`,
 		prep: async (p) => { await p.getByRole('button', { name: /Share/ }).first().click(); await p.waitForTimeout(1200); }
 	},
+	{
+		// the busiest year's wines once they've gathered by region, the picture in the page's theme
+		name: 'year', path: '/tastings?period=all', wait: 2500, tall: true,
+		prep: async (p, dark) => {
+			await p.getByRole('button', { name: 'A year in wine' }).click();
+			const years = p.getByLabel('Year', { exact: true });
+			const busiest = await busiestYear();
+			await years.selectOption({ label: busiest }).catch(() => {});
+			await p.getByRole('dialog').getByRole('button', { name: dark ? 'Dark' : 'Light', exact: true }).click();
+			await p.getByRole('button', { name: 'Regions', exact: true }).click();
+			await p.waitForTimeout(16000);
+		}
+	},
 	{ name: 'summary', path: '/summary' },
 	{
 		name: 'grapes', path: '/grapes', wait: 2500,
@@ -105,21 +125,22 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 for (const dark of [false, true]) {
 	for (const s of SHOTS) {
 		const ctx = await browser.newContext({
-			viewport: s.phone ? { width: 390, height: 800 } : s.hero ? { width: 1920, height: 1080 } : { width: 1280, height: 673 },
+			viewport: s.phone ? { width: 390, height: 800 } : s.hero ? { width: 1920, height: 1080 } : s.tall ? { width: 1000, height: 1000 } : { width: 1280, height: 673 },
 			deviceScaleFactor: s.phone ? 2 : s.hero ? 1 : 1.5, colorScheme: dark ? 'dark' : 'light', isMobile: !!s.phone, hasTouch: !!s.phone
 		});
 		const page = await ctx.newPage();
 		await page.goto(root + s.path);
 		await settle(page, s.wait ?? 1200);
 		try {
-			if (s.prep) await s.prep(page);
+			if (s.prep) await s.prep(page, dark);
 		} catch (e) {
 			console.log(`  ${s.name}: ${String(e.message).split('\n')[0]}`);
 		}
 		await page.waitForTimeout(400);
 		const file = join(out, `${s.name}${dark ? '-dark' : ''}.${s.hero ? 'jpg' : 'png'}`);
 		// the hero: the map beside the sidebar
-		await page.screenshot(s.hero ? { path: file, type: 'jpeg', quality: 82, clip: { x: 200, y: 0, width: 1720, height: 1080 } } : { path: file });
+		if (s.tall) await page.locator('canvas[aria-label*="wines in"]').screenshot({ path: file });
+		else await page.screenshot(s.hero ? { path: file, type: 'jpeg', quality: 82, clip: { x: 200, y: 0, width: 1720, height: 1080 } } : { path: file });
 		console.log(file);
 		await ctx.close();
 	}
