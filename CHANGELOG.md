@@ -22,6 +22,9 @@
 - New vintage: the form starts with an empty drinking window; the previous vintage's no longer carries over.
 - Faster search (Ctrl K): what it searches is kept ready between keystrokes, its names folded once, rebuilt when
   something changes; a query answers in tens of milliseconds, not half a second.
+- Lighter pages: Places lists a hundred at a time, with Previous and Next (the map still shows them all); Places,
+  Producers and Lists answer faster; the tasting notes are no longer downloaded in the background from every page,
+  and Home asks only for the last day you tasted.
 - On a phone, the page is a sheet over the map: drag its handle down for the whole map, or up over it for the list; a
   tap does the same, and another brings you back to where you were. The stat tiles stay on one line that scrolls.
 - Cellar and Tasting Notes: the main filters in view, the others under More (on a phone, all behind Filters); the

@@ -10,7 +10,6 @@
 	import LabelTip from '#lib/components/LabelTip.svelte';
 	import SheetHandle from '#lib/components/SheetHandle.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
-	import { warmJournal } from '#lib/api/tastings.ts';
 	import { onMount } from 'svelte';
 	import Icon, { isIcon } from '#lib/components/Icon.svelte';
 	import { DEMO } from '#lib/demo.ts';
@@ -41,12 +40,7 @@
 
 	initTheme();
 
-	// The tasting notes are the app's largest page: fetched once the app has settled, so they open at once
-	onMount(() => {
-		document.getElementById('boot')?.remove(); // app.html's first screen
-		const t = setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(warmJournal) : warmJournal()), 1500);
-		return () => clearTimeout(t);
-	});
+	onMount(() => document.getElementById('boot')?.remove()); // app.html's first screen
 
 	const MODES: { mode: Mode; icon: string; label: string }[] = [
 		{ mode: 'auto', icon: '◐', label: 'System theme' },

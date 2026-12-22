@@ -60,14 +60,25 @@
 					: b.visits - a.visits || (b.last_visit ?? '').localeCompare(a.last_visit ?? '') || byName(a, b)
 		)
 	);
+	// the list a hundred at a time (?page=): any filter or sort starts again from the first
+	const PER_PAGE = 100;
+	const pages = $derived(Math.max(1, Math.ceil(listed.length / PER_PAGE)));
+	const pageNo = $derived(Math.min(pages, Math.max(1, Math.trunc(Number(params.get('page'))) || 1)));
+	const from = $derived((pageNo - 1) * PER_PAGE);
+	const filterBy = (changes: Parameters<typeof setParams>[0]) => setParams({ page: null, ...changes });
+	let panel = $state<HTMLElement>();
+	function turnTo(n: number) {
+		setParams({ page: n > 1 ? String(n) : null });
+		panel?.scrollIntoView({ block: 'start' });
+	}
 	const facets = $derived(FACETS.map((facet) => ({ facet, options: facetOptions(base, FACETS, selection, facet) })));
 	const visitedCount = $derived(all.filter((p) => p.visits > 0).length);
 
 	function addFilter(key: string, value: string) {
-		if (!selection[key].includes(value)) setParams({ [key]: [...selection[key], value] });
+		if (!selection[key].includes(value)) filterBy({ [key]: [...selection[key], value] });
 	}
 
-	const clearAll = () => setParams({ q: null, visited: null, ...Object.fromEntries(FACETS.map((f) => [f.key, null])) });
+	const clearAll = () => filterBy({ q: null, visited: null, ...Object.fromEntries(FACETS.map((f) => [f.key, null])) });
 </script>
 
 <svelte:head><title>Places · WineLib</title></svelte:head>
@@ -90,14 +101,14 @@
 	{facets}
 	{selection}
 	extraActive={visited}
-	onsearch={(v) => setParams({ q: v })}
-	onselect={(key, values) => setParams({ [key]: values })}
+	onsearch={(v) => filterBy({ q: v })}
+	onselect={(key, values) => filterBy({ [key]: values })}
 	onclear={clearAll}
 >
 	{#snippet extra()}
 		<div class="seg">
-			<button class:on={!visited} onclick={() => setParams({ visited: null })}>All</button>
-			<button class:on={visited} onclick={() => setParams({ visited: '1' })}>Visited <span class="num">{visitedCount}</span></button>
+			<button class:on={!visited} onclick={() => filterBy({ visited: null })}>All</button>
+			<button class:on={visited} onclick={() => filterBy({ visited: '1' })}>Visited <span class="num">{visitedCount}</span></button>
 		</div>
 	{/snippet}
 </DirectoryFilters>
@@ -106,13 +117,13 @@
 	<PlacesMap rows={shown} full bind:selectedId />
 {/if}
 
-<div class="panel card">
+<div class="panel card" bind:this={panel}>
 	<div class="tabs">
 		<h2>{onMap ? 'Places' : 'Table'}</h2>
 		{#if onMap}
 			<label class="sort">
 				<span class="muted">Sort</span>
-				<select value={sortBy} onchange={(e) => setParams({ sort: e.currentTarget.value === 'visits' ? null : e.currentTarget.value })}>
+				<select value={sortBy} onchange={(e) => filterBy({ sort: e.currentTarget.value === 'visits' ? null : e.currentTarget.value })}>
 					{#each SORTS as [k, label] (k)}<option value={k}>{label}</option>{/each}
 				</select>
 			</label>
@@ -126,7 +137,7 @@
 	{:else if onMap}
 		<!-- a place a line: clicked (or hovered, Settings › Map) the map flies to it -->
 		<ul class="places">
-			{#each listed as p (p.id)}
+			{#each listed.slice(from, from + PER_PAGE) as p (p.id)}
 				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 				<li
 					class:shown={selectedId === p.id}
@@ -146,6 +157,13 @@
 				</li>
 			{/each}
 		</ul>
+		{#if pages > 1}
+			<nav class="pager" aria-label="Pages of places">
+				<button class="btn" disabled={pageNo === 1} onclick={() => turnTo(pageNo - 1)}>← Previous</button>
+				<span class="muted num">{from + 1}–{Math.min(from + PER_PAGE, listed.length)} of {listed.length}</span>
+				<button class="btn" disabled={pageNo === pages} onclick={() => turnTo(pageNo + 1)}>Next →</button>
+			</nav>
+		{/if}
 	{:else}
 		<PlaceTable rows={shown} onfilter={(key, value) => addFilter(key, value)} />
 	{/if}
@@ -200,6 +218,18 @@
 		flex-direction: column;
 		align-items: stretch;
 		gap: 10px;
+	}
+	.panel {
+		scroll-margin-top: calc(var(--nav-h, 0px) + 40px); /* clear of a phone's bar and the page's handle */
+	}
+	.pager {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 10px 12px 12px;
+		border-top: 1px solid var(--border);
+		font-size: 12px;
 	}
 	/* the places in the column: a line each, the one on the map tinted */
 	.places {
