@@ -1,8 +1,8 @@
 """Tasting notes: the journal (every tasting with its wine and place, restaurant visits, photos) and one note's details."""
 import os
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session, joinedload
@@ -38,7 +38,7 @@ TASTINGS_SQL = """
     ORDER BY t.date DESC, t.sequence
 """
 EVERY_TASTING = text(TASTINGS_SQL.format(where=""))
-TASTINGS_OF_A_DAY = text(TASTINGS_SQL.format(where="WHERE t.date = :day"))
+TASTINGS_SINCE = text(TASTINGS_SQL.format(where="WHERE t.date >= :since"))
 
 
 def place_dict(p: Place):
@@ -46,11 +46,11 @@ def place_dict(p: Place):
             "stars": p.michelin_stars or 0, "lat": p.lat, "lng": p.lng}
 
 
-def _journal(session, day=None):
+def _journal(session, since=None):
     """The tastings (newest first) with their wine, plus restaurant visits and the places both refer to: every one, or
-    a day's."""
+    those from a day on."""
     rows = []
-    sql, params = (EVERY_TASTING, {}) if day is None else (TASTINGS_OF_A_DAY, {"day": day})
+    sql, params = (EVERY_TASTING, {}) if since is None else (TASTINGS_SINCE, {"since": since})
     found = session.execute(sql, {"critic": scores.preferred(), **params}).mappings().all()
     labels = scores.labels(session, [r["wine_id"] for r in found])
     import labels as wine_labels
@@ -70,8 +70,8 @@ def _journal(session, day=None):
             "label": label_of.get(r["wine_id"]),
         })
     visits = session.query(RestaurantVisit).filter(RestaurantVisit.place_id.isnot(None))
-    if day is not None:
-        visits = visits.filter(RestaurantVisit.date == day)
+    if since is not None:
+        visits = visits.filter(RestaurantVisit.date >= since)
     visits = visits.order_by(RestaurantVisit.date.desc()).all()
     place_ids = {r["place_id"] for r in rows if r["place_id"]} | {v.place_id for v in visits}
     places = session.query(Place).filter(Place.id.in_(place_ids)).all() if place_ids else []
@@ -84,13 +84,21 @@ def _journal(session, day=None):
 
 
 @router.get("/api/tastings")
-def tastings(session: Session = Depends(get_session)):
-    return fast_json(_journal(session))
+def tastings(latest: Annotated[int | None, Query(ge=1)] = None, session: Session = Depends(get_session)):
+    """The journal. `latest`: only about that many tastings, the last ones (their days whole), with "partial" when
+    there are more: the page shows those while it fetches the rest."""
+    since = None
+    if latest:
+        dates = session.query(TastingNote.date).filter(TastingNote.date.isnot(None)).order_by(TastingNote.date.desc())
+        if session.query(func.count(TastingNote.id)).scalar() > latest:
+            since = dates.offset(latest - 1).limit(1).scalar()
+    journal = _journal(session, since)
+    return fast_json({**journal, "partial": True} if since else journal)
 
 
 @router.get("/api/tastings/latest")
 def latest(session: Session = Depends(get_session)):
-    """The last day you tasted, as the journal has it, and every wine tasted (their ids): the home page's, thousands
+    """The journal from the last day you tasted, and every wine tasted (their ids): the home page's, thousands
     of tastings lighter."""
     day = session.query(func.max(TastingNote.date)).scalar()
     journal = _journal(session, day) if day else {"tastings": [], "visits": [], "places": {}, "photos": {}}
