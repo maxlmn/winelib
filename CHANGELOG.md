@@ -25,6 +25,7 @@
 - Lighter pages: Places lists a hundred at a time, with Previous and Next (the map still shows them all); Places,
   Producers and Lists answer faster; the tasting notes are no longer downloaded in the background from every page,
   and Home asks only for the last day you tasted.
+- Tasting Notes opens on the latest hundred tastings at once; the older ones come in behind them.
 - On a phone, the page is a sheet over the map: drag its handle down for the whole map, or up over it for the list; a
   tap does the same, and another brings you back to where you were. The stat tiles stay on one line that scrolls.
 - Cellar and Tasting Notes: the main filters in view, the others under More (on a phone, all behind Filters); the

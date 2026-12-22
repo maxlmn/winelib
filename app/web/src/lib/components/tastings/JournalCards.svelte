@@ -9,12 +9,15 @@
 	/** onwine / shown: a wine pointed at, for a map to show it, and the one shown (OccasionCard's) */
 	let {
 		occasions,
+		listKey,
 		regionColors,
 		onwine,
 		shown = null,
 		onplace
 	}: {
 		occasions: Occasion[];
+		/** what the list shows (the filters): a change goes back to the first step */
+		listKey: string;
 		regionColors: RegionColors;
 		onwine?: (w: Occasion['wines'][number]) => void;
 		shown?: number | null;
@@ -23,8 +26,7 @@
 
 	const STEP = 40;
 	let limit = $state(STEP);
-	// Back to the first step when the filters change the list, not on every URL change (e.g. the view's)
-	const listKey = $derived(`${occasions.length}|${occasions[0]?.key}|${occasions.at(-1)?.key}`);
+	// Back to the first step when the filters change, not when the older tastings come in under those shown
 	$effect(() => {
 		void listKey;
 		limit = STEP;

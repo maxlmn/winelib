@@ -3,6 +3,7 @@
 	import { setParams } from '#lib/url.ts';
 	import RegionName from '#lib/components/RegionName.svelte';
 	import { regionLabel } from '#lib/regions.svelte.ts';
+	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import FilterBar from '#lib/components/FilterBar.svelte';
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
@@ -12,6 +13,7 @@
 	import TastingTrends from '#lib/components/tastings/TastingTrends.svelte';
 	import YearInWine from '#lib/components/tastings/YearInWine.svelte';
 	import HomeMap from '#lib/components/home/HomeMap.svelte';
+	import { JOURNAL, wholeJournal } from '#lib/api/tastings.ts';
 	import type { Tasting } from '#lib/api/tastings.ts';
 	import {
 		LIST_KEYS, PERIODS, activeCount, emptyFilters, grapeOptions, filterTastings, filterVisits, fromParams, isoDay, occasions, options, restaurantMeals,
@@ -36,6 +38,26 @@
 	};
 
 	const journal = $derived(data.journal);
+	// The latest tastings show at once, the whole journal downloaded behind them: until it's there, no totals (they'd
+	// be of those alone), nor what needs every tasting (the tables, the year, the export)
+	const partial = $derived(!!journal.partial);
+	let failed = $state(false);
+	let attempt = $state(0);
+	$effect(() => {
+		void attempt;
+		if (!data.journal.partial) return;
+		let here = true;
+		failed = false;
+		wholeJournal().then(
+			() => {
+				if (here) invalidate(JOURNAL);
+			},
+			() => {
+				if (here) failed = true;
+			}
+		);
+		return () => (here = false);
+	});
 	const params = $derived(page.url.searchParams);
 	const filters = $derived(fromParams(params));
 	const view = $derived(VIEWS.find((v) => v.id === params.get('view'))?.id ?? 'cards');
@@ -126,8 +148,8 @@
 			{#each figures as k (k.label)}
 				<div class="stat-tile">
 					<span class="label">{k.label}</span>
-					<b class="num" class:gold={k.gold && k.value}>{k.value}{k.gold && k.value ? ' ★' : ''}</b>
-					{#if k.value !== k.all}<span class="sub muted">of {k.all}</span>{/if}
+					<b class="num" class:gold={!partial && k.gold && k.value}>{partial ? '…' : k.value}{!partial && k.gold && k.value ? ' ★' : ''}</b>
+					{#if !partial && k.value !== k.all}<span class="sub muted">of {k.all}</span>{/if}
 				</div>
 			{/each}
 		</div>
@@ -148,8 +170,8 @@
 				aria-label="Write the last evening's notes"><Icon name="edit" size={15} /></a
 			>
 		{/if}
-		<button class="btn" onclick={() => (yearOpen = true)} disabled={!journal.tastings.length} title="Your year's wines, or restaurant meals, as dots: by month, then by region or country">A year in wine</button>
-		<button class="btn" onclick={exportMarkdown} disabled={!tastings.length}>↓ Export</button>
+		<button class="btn" onclick={() => (yearOpen = true)} disabled={partial || !journal.tastings.length} title="Your year's wines, or restaurant meals, as dots: by month, then by region or country">A year in wine</button>
+		<button class="btn" onclick={exportMarkdown} disabled={partial || !tastings.length}>↓ Export</button>
 	</div>
 </div>
 {#if yearOpen}<YearInWine wines={yearTastings} meals={yearMeals} onclose={() => (yearOpen = false)} />{/if}
@@ -209,17 +231,22 @@
 			{/each}
 		{/if}
 		<span class="count muted num">
-			{plural(tastings.length, 'wine')} · {plural(cards.length, 'occasion')}
+			{#if partial}{failed ? '' : 'Loading older notes…'}{:else}{plural(tastings.length, 'wine')} · {plural(cards.length, 'occasion')}{/if}
 		</span>
 	</div>
 	<div class="body">
-		{#if !cards.length}
+		{#if failed}
+			<p class="muted">The older notes couldn’t be loaded. <button class="btn" onclick={() => attempt++}>Try again</button></p>
+		{/if}
+		{#if partial && (!cards.length || !onMap)}
+			{#if !failed}<p class="muted">Loading your notes…</p>{/if}
+		{:else if !cards.length}
 			<div class="empty">
 				<p class="muted">No notes match these filters{filters.period !== 'all' ? ` in this period` : ''}.</p>
 				{#if filters.period !== 'all'}<button class="btn" onclick={() => setPeriod('all')}>Show all time</button>{/if}
 			</div>
 		{:else if view === 'cards'}
-			<JournalCards occasions={cards} regionColors={data.regionColors} onwine={(w) => point(w)} shown={pinned ? null : (shownWine?.id ?? null)} onplace={pointPlace} />
+			<JournalCards occasions={cards} listKey={toParams(filters).toString()} regionColors={data.regionColors} onwine={(w) => point(w)} shown={pinned ? null : (shownWine?.id ?? null)} onplace={pointPlace} />
 		{:else if view === 'list'}
 			{#if tastings.length}
 				<TastingTable {tastings} places={journal.places} regionColors={data.regionColors} />

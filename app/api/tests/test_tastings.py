@@ -84,9 +84,21 @@ def test_the_latest_day(client):
     whole, last = client.get("/api/tastings").json(), client.get("/api/tastings/latest").json()
     day = max(t["date"] for t in whole["tastings"] if t["date"])
     assert last["tastings"] == [t for t in whole["tastings"] if t["date"] == day]
-    assert last["visits"] == [v for v in whole["visits"] if v["date"] == day]
+    assert last["visits"] == [v for v in whole["visits"] if v["date"] >= day]
     assert {str(t["place_id"]) for t in last["tastings"] if t["place_id"]} <= set(last["places"])
     assert last["wine_ids"] == sorted({t["wine_id"] for t in whole["tastings"]})
+
+
+def test_the_latest_tastings_first(client):
+    """The Tasting Notes page's first answer: the last ones, their days whole; everything when there are no more"""
+    whole = client.get("/api/tastings").json()
+    dates = sorted((t["date"] for t in whole["tastings"] if t["date"]), reverse=True)
+    part = client.get("/api/tastings?latest=1").json()
+    assert part["partial"] is True and len(part["tastings"]) < len(whole["tastings"])
+    assert part["tastings"] == [t for t in whole["tastings"] if t["date"] and t["date"] >= dates[0]]
+    assert part["visits"] == [v for v in whole["visits"] if v["date"] >= dates[0]]
+    assert client.get("/api/tastings?latest=1000").json() == whole
+    assert client.get("/api/tastings?latest=0").status_code == 422
 
 
 def test_detail(client):

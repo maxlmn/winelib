@@ -90,6 +90,31 @@ test("the Tasting Notes page's pencil opens the last evening, its notes written 
 	await expect(page.getByText('Saline, long.')).toBeVisible();
 });
 
+test('the Tasting Notes page shows the latest tastings first, then the whole journal', async ({ page }) => {
+	let release = () => {};
+	const held = new Promise<void>((r) => (release = r));
+	let whole: { tastings: { id: number; date: string; location: string }[] };
+	await page.route(/\/api\/tastings(\?latest=\d+)?$/, async (route) => {
+		const first = route.request().url().includes('latest=');
+		if (!whole) {
+			whole = await (await page.request.get('/api/tastings')).json();
+			whole.tastings.push({ ...whole.tastings[0], id: 99999, date: '2020-01-01', location: 'Elsewhere' }); // an older one
+		}
+		if (!first) await held;
+		const last = whole.tastings[0].date;
+		await route.fulfill({ json: first ? { ...whole, tastings: whole.tastings.filter((t) => t.date === last), partial: true } : whole });
+	});
+	await page.goto('/tastings?period=all');
+	await expect(page.getByText('Loading older notes…')).toBeVisible();
+	await expect(page.locator('.stat-tile b').first()).toHaveText('…');
+	const cards = await page.locator('.body article').count();
+	expect(cards).toBeGreaterThan(0);
+	release();
+	await expect(page.locator('.stat-tile b').first()).toHaveText(String(whole!.tastings.length));
+	expect(await page.locator('.body article').count()).toBeGreaterThan(cards);
+	await expect(page.getByRole('button', { name: /Export/ })).toBeEnabled();
+});
+
 test("an evening at a place has its own note (the menu), shown on its card in the journal", async ({ page }) => {
 	const r = await page.request.post('/api/tastings', {
 		data: { source: 'other', wine: ids().plainWine, date: '2026-09-12', place: { name: 'Chez Odette', type: 'Restaurant' } }

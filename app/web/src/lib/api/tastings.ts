@@ -56,6 +56,8 @@ export interface Journal {
 	places: Record<string, Place>;
 	/** lowercased "<place>_<YYYY-MM-DD>" -> photo URL */
 	photos: Record<string, string>;
+	/** only the latest tastings: the rest is still to come (wholeJournal) */
+	partial?: boolean;
 }
 
 interface WineBrief {
@@ -125,21 +127,25 @@ type Fetch = typeof fetch;
 
 /* The journal is every tasting (thousands): kept in the browser between visits. A page shows the copy at hand at
  * once and refreshes it in the background (a nightly job, a change made elsewhere), redrawing only if it changed.
- * The app's own saves (forms, photos) call forgetJournal, so the next page waits for the fresh one instead. */
+ * Without one, or after the app's own saves (forms, photos: forgetJournal), the page starts with the latest tastings
+ * and fetches the whole journal behind them (wholeJournal). */
 export const JOURNAL = 'app:journal';
 let kept: { journal: Journal; text: string; at: number } | null = null;
 let stale = false;
+let saves = 0;
+const FIRST = 100;
 let pending: Promise<boolean> | null = null;
 
 /** Downloads the journal; true if it differs from the copy kept */
 function download(fetch: Fetch): Promise<boolean> {
+	const before = saves;
 	pending ??= fetch('/api/tastings')
 		.then(async (r) => {
 			if (!r.ok) throw new Error(`Tastings: ${r.status}`);
 			const text = await r.text();
 			const changed = text !== kept?.text;
 			kept = { journal: changed ? (JSON.parse(text) as Journal) : kept!.journal, text, at: Date.now() };
-			stale = false;
+			if (saves === before) stale = false; // else something was saved meanwhile: asked again
 			return changed;
 		})
 		.finally(() => (pending = null));
@@ -148,8 +154,16 @@ function download(fetch: Fetch): Promise<boolean> {
 
 export async function fetchJournal(fetch: Fetch): Promise<Journal> {
 	if (!kept || stale) {
-		await download(fetch);
-		return kept!.journal;
+		const before = saves;
+		const r = await fetch(`/api/tastings?latest=${FIRST}`);
+		if (!r.ok) throw new Error(`Tastings: ${r.status}`);
+		const text = await r.text();
+		const journal = JSON.parse(text) as Journal;
+		if (!journal.partial) {
+			kept = { journal, text, at: Date.now() }; // that's all of it
+			if (saves === before) stale = false;
+		}
+		return journal;
 	}
 	// Shown as kept; checked again unless it was just downloaded (a redraw after a refresh lands here too)
 	if (Date.now() - kept.at > 2000)
@@ -168,9 +182,15 @@ export const fetchLatest = async (fetch: Fetch): Promise<Journal & { wine_ids: n
 	return r.json();
 };
 
-/** After a save: the next tasting page waits for the fresh journal */
+/** Downloads the whole journal behind a page showing the latest tastings: invalidate(JOURNAL) then shows it */
+export async function wholeJournal() {
+	if (!kept || stale) await download(globalThis.fetch);
+}
+
+/** After a save: the next tasting page asks for the journal afresh */
 export const forgetJournal = () => {
 	stale = true;
+	saves++;
 };
 
 export async function fetchTasting(fetch: Fetch, id: string | number): Promise<TastingDetail | null> {
