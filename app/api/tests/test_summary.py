@@ -2,7 +2,7 @@
 from datetime import date
 
 from db import Appellation, Bottle, Place, Producer, Region, RestaurantVisit, TastingNote, Varietal, Wine
-from routers.summary import vintage_key
+from routers.summary import new_producers, vintage_key
 
 
 def seed(s):
@@ -92,10 +92,24 @@ def test_tasting_highlights(client):
     # Each wine once, at its best score
     assert [(w["cuvee"], w["rating"]) for w in h["best"]] == [("Coteau de Noire", 94)]
     assert h["best"][0]["region"] == "Loire" and h["best"][0]["color"] == "Red"
+    assert all(w["count"] > 1 for w in h["opened"])
     # Days at each place, with or without wine: Odette on two days, @Home and Zen on one
     assert [(p["name"], p["visits"]) for p in h["places"]] == [("Odette", 2), ("@Home", 1), ("Zen", 1)]
     # The most wines at one occasion: two at Odette on 10 Jan and two at @Home on 5 Mar, a tie the later one wins
     assert (h["evening"]["place"], h["evening"]["date"], len(h["evening"]["wines"])) == ("@Home", "2025-03-05", 2)
+
+
+def _row(n, producer, cuvee, vintage, day):
+    return {"tasting_id": n, "wine_id": n, "producer_id": producer, "producer": f"P{producer}", "cuvee": cuvee,
+            "vintage": vintage, "date": day}
+
+
+def test_new_producers():
+    rows = [_row(1, 1, "A", "2019", date(2024, 5, 1)), _row(2, 1, "A", "2020", date(2025, 1, 1)),  # known before
+            _row(3, 2, "B", "2020", date(2025, 2, 1)), _row(4, 2, "B", "2021", date(2025, 3, 1)),  # new, once
+            _row(5, 3, "C", "2020", None), _row(6, 3, "C", "2020", date(2025, 3, 1))]  # an undated one came before
+    assert new_producers(rows, 2025) == {"year": 2025, "count": 1}
+    assert new_producers([], 2025) == {"year": 2025, "count": 0}
 
 
 def test_cellar_highlights(client):

@@ -7,6 +7,7 @@
 	import { links } from '#lib/links.ts';
 	import { accentColor } from '#lib/theme.svelte.ts';
 	import Stars from './Stars.svelte';
+	import { sheet } from '#lib/sheet.svelte.ts';
 	import { portal } from '#lib/portal.ts';
 
 	/** full: the whole window behind the page (html.map-full in app.css), the page's column over its left side (its
@@ -52,7 +53,7 @@
 		zoom={13}
 		flyToSelected={full}
 		padLeft={full && !phone ? 560 : 0}
-		padBottom={full && phone ? Math.round(winHeight * 0.45) : 0}
+		padBottom={full && phone && !sheet.down ? Math.round(winHeight * 0.45) : 0}
 	/>
 	{#if selected}
 		<div class="pick card">

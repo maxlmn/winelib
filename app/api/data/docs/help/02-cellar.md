@@ -30,7 +30,7 @@ often a vintage entered twice (set its appellation like the other's, then *Dupli
 - **Vintages**: a heatmap of what you hold, region by vintage.
 - **Price changes**: the market prices that moved.
 
-The filters (colour, region, producer, appellation, grape, vintage, storage, bin) live in the address, so a filtered
+The filters (colour, region and storage; producer, appellation, grape, style, vintage and bin under **More**) live in the address, so a filtered
 view can be bookmarked. **Grape** finds a wine by any of its grapes, a blend's too.
 
 ## A wine list to print

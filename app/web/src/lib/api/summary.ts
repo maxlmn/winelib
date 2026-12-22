@@ -39,6 +39,8 @@ export interface HighlightWine {
 export interface TastingSummary extends Breakdown {
 	rated: number;
 	avg_rating: number | null;
+	/** producers tasted for the first time this year */
+	new_producers: { year: number; count: number };
 	michelin: {
 		/** stars of the distinct restaurants visited */
 		unique_stars: number;
@@ -49,6 +51,8 @@ export interface TastingSummary extends Breakdown {
 	highlights: {
 		/** each wine once, at its best score */
 		best: (HighlightWine & { id: number; rating: number; date: string | null })[];
+		/** the cuvées opened most, their vintages together: each as its last one opened */
+		opened: (HighlightWine & { appellation: string | null; count: number; vintages: number })[];
 		/** days at each place, with or without wine */
 		places: { id: number; name: string; type: string | null; city: string | null; visits: number }[];
 		/** the occasion with the most wines, in the order poured */

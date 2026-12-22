@@ -4,6 +4,7 @@
 	import RegionName from '#lib/components/RegionName.svelte';
 	import { regionLabel } from '#lib/regions.svelte.ts';
 	import { page } from '$app/state';
+	import FilterBar from '#lib/components/FilterBar.svelte';
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
 	import JournalCards from '#lib/components/tastings/JournalCards.svelte';
 	import TastingMap from '#lib/components/tastings/TastingMap.svelte';
@@ -136,8 +137,8 @@
 			<button class:on={onMap} aria-pressed={onMap} onclick={() => setParams({ view: null })} title="The notes as cards, over the map">On the map</button>
 			<button class:on={!onMap} aria-pressed={!onMap} onclick={() => setParams({ view: lastTable })} title="The list, the places and the trends, the page's whole width">Tables</button>
 		</div>
-		<a class="btn icon primary" href={links.newTasting()} title="Add a tasting" aria-label="Add a tasting"><span class="plus">+</span><Icon name="glass" size={15} /></a>
-		<a class="btn icon" href={links.newVisit()} title="Add a restaurant visit" aria-label="Add a restaurant visit"><span class="plus">+</span><Icon name="pin" size={15} /></a>
+		<a class="btn primary" href={links.newTasting()} title="Add a tasting"><span class="plus">+</span><Icon name="glass" size={15} />Tasting</a>
+		<a class="btn" href={links.newVisit()} title="Add a restaurant visit"><span class="plus">+</span><Icon name="pin" size={15} />Visit</a>
 		<!-- the latest evening (its last wine, as the map shows it), to write its notes -->
 		{#if latest}
 			<a
@@ -157,21 +158,17 @@
 	<HomeMap full by="tasted" {focus} />
 {/if}
 
-<div class="filters card">
-	<input
-		class="search"
-		type="search"
-		placeholder="Search producer, cuvée, appellation, grape, notes…"
-		value={filters.q}
-		oninput={(e) => setFilters({ ...filters, q: e.currentTarget.value })}
-	/>
-	<div class="row">
+<FilterBar
+	q={filters.q}
+	placeholder="Search producer, cuvée, appellation, grape, notes…"
+	onq={(q) => setFilters({ ...filters, q })}
+	active={activeCount(filters)}
+	moreActive={[filters.producer, filters.appellation, filters.grape, filters.vintage].reduce((n, v) => n + v.length, 0)}
+	onclear={() => setFilters(emptyFilters(filters.period), { place: null })}
+>
+	{#snippet main()}
 		<MultiSelect label="Color" options={options(journal.tastings, 'color')} selected={filters.color} onchange={(v) => setList('color', v)} swatch={typeSwatch} />
 		<MultiSelect label="Region" options={options(journal.tastings, 'region')} selected={filters.region} onchange={(v) => setList('region', v)} swatch={regionSwatch} format={regionLabel} />
-		<MultiSelect label="Producer" options={options(journal.tastings, 'producer')} selected={filters.producer} onchange={(v) => setList('producer', v)} />
-		<MultiSelect label="Appellation" options={options(journal.tastings, 'appellation')} selected={filters.appellation} onchange={(v) => setList('appellation', v)} />
-		<MultiSelect label="Grape" options={grapeOptions(journal.tastings)} selected={filters.grape} onchange={(v) => setList('grape', v)} />
-		<MultiSelect label="Vintage" options={options(journal.tastings, 'vintage')} selected={filters.vintage} onchange={(v) => setList('vintage', v)} />
 		<MultiSelect label="Location" options={locationOptions} selected={filters.loc} onchange={(v) => setList('loc', v)} />
 		<div class="period">
 			<select aria-label="Period" value={filters.period} onchange={(e) => setPeriod(e.currentTarget.value as Period)}>
@@ -183,22 +180,23 @@
 				<input type="date" aria-label="To" value={filters.to} min={filters.from || undefined} onchange={(e) => setFilters({ ...filters, to: e.currentTarget.value })} />
 			{/if}
 		</div>
-		{#if activeCount(filters)}
-			<button class="reset" onclick={() => setFilters(emptyFilters(filters.period), { place: null })}>Clear all</button>
-		{/if}
-	</div>
-	{#if activeCount(filters)}
-		<div class="chips">
-			{#if filters.wine}<button class="chip" onclick={() => setFilters({ ...filters, wine: null })}>{wineLabel} ✕</button>{/if}
-			{#if filters.q}<button class="chip" onclick={() => setFilters({ ...filters, q: '' })}>“{filters.q}” ✕</button>{/if}
-			{#each LIST_KEYS as key}
-				{#each filters[key] as v}
-					<button class="chip" title={LABELS[key]} onclick={() => setList(key, filters[key].filter((x) => x !== v))}>{#if key === 'region'}<RegionName name={v} />{:else}{v}{/if} ✕</button>
-				{/each}
+	{/snippet}
+	{#snippet more()}
+		<MultiSelect label="Producer" options={options(journal.tastings, 'producer')} selected={filters.producer} onchange={(v) => setList('producer', v)} />
+		<MultiSelect label="Appellation" options={options(journal.tastings, 'appellation')} selected={filters.appellation} onchange={(v) => setList('appellation', v)} />
+		<MultiSelect label="Grape" options={grapeOptions(journal.tastings)} selected={filters.grape} onchange={(v) => setList('grape', v)} />
+		<MultiSelect label="Vintage" options={options(journal.tastings, 'vintage')} selected={filters.vintage} onchange={(v) => setList('vintage', v)} />
+	{/snippet}
+	{#snippet chips()}
+		{#if filters.wine}<button class="chip" onclick={() => setFilters({ ...filters, wine: null })}>{wineLabel} ✕</button>{/if}
+		{#if filters.q}<button class="chip" onclick={() => setFilters({ ...filters, q: '' })}>“{filters.q}” ✕</button>{/if}
+		{#each LIST_KEYS as key}
+			{#each filters[key] as v}
+				<button class="chip" title={LABELS[key]} onclick={() => setList(key, filters[key].filter((x) => x !== v))}>{#if key === 'region'}<RegionName name={v} />{:else}{v}{/if} ✕</button>
 			{/each}
-		</div>
-	{/if}
-</div>
+		{/each}
+	{/snippet}
+</FilterBar>
 
 <!-- The cards sit on the page itself: not cards in a card -->
 <div class="panel card">
@@ -282,6 +280,7 @@
 	/* in the column over the map: the title, its buttons on a line of their own under it */
 	:global(html.map-full) .page-head {
 		flex-direction: column;
+		flex-wrap: nowrap; /* one column of the card's width: its tiles scroll in it, on a phone */
 		align-items: stretch;
 		gap: 10px;
 	}
@@ -304,32 +303,6 @@
 	.stat-tile b.gold {
 		color: var(--gold-text);
 	}
-	.filters {
-		padding: 12px;
-		margin-bottom: 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		position: relative;
-		z-index: 10;
-	}
-	.search {
-		width: 100%;
-		padding: 9px 12px;
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		background: var(--surface-2);
-		outline: none;
-	}
-	.search:focus {
-		border-color: var(--accent);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		align-items: center;
-	}
 	.period {
 		display: inline-flex;
 		align-items: center;
@@ -345,26 +318,6 @@
 	}
 	.period select {
 		border-color: var(--accent);
-		cursor: pointer;
-	}
-	.reset {
-		border: none;
-		background: none;
-		color: var(--accent);
-		cursor: pointer;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.chip {
-		border: none;
-		border-radius: 12px;
-		padding: 2px 10px;
-		background: var(--accent-soft);
-		color: var(--accent);
-		font-size: 12px;
 		cursor: pointer;
 	}
 	.tabs {

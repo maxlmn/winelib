@@ -7,6 +7,7 @@
 	import HomeMap from '#lib/components/home/HomeMap.svelte';
 	import type { Bottle } from '#lib/types.ts';
 	import CellarTable from '#lib/components/CellarTable.svelte';
+	import FilterBar from '#lib/components/FilterBar.svelte';
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
 	import ShelfMap from '#lib/components/ShelfMap.svelte';
 	import VintageHeatmap from '#lib/components/VintageHeatmap.svelte';
@@ -170,17 +171,20 @@
 	</div>
 </div>
 
-<div class="filters card">
-	<input
-		class="search"
-		type="search"
-		placeholder="Search producer, cuvée, appellation, grape…"
-		value={filters.q}
-		oninput={(e) => setFilters({ ...filters, q: e.currentTarget.value })}
-	/>
-	<div class="row">
+<FilterBar
+	q={filters.q}
+	placeholder="Search producer, cuvée, appellation, grape…"
+	onq={(q) => setFilters({ ...filters, q })}
+	active={activeCount(filters)}
+	moreActive={[filters.producer, filters.appellation, filters.grape, filters.style, filters.vintage, filters.loc].reduce((n, v) => n + v.length, 0)}
+	onclear={() => setFilters(emptyFilters())}
+>
+	{#snippet main()}
 		<MultiSelect label="Color" options={options(all, 'color')} selected={filters.color} onchange={(v) => setList('color', v)} swatch={typeSwatch} />
 		<MultiSelect label="Region" options={options(all, 'region')} selected={filters.region} onchange={(v) => setList('region', v)} swatch={regionSwatch} format={regionLabel} />
+		<MultiSelect label="Storage" options={options(all, 'location_group')} selected={filters.group} onchange={(v) => setList('group', v)} />
+	{/snippet}
+	{#snippet more()}
 		<MultiSelect label="Producer" options={options(all, 'producer')} selected={filters.producer} onchange={(v) => setList('producer', v)} />
 		<MultiSelect label="Appellation" options={options(all, 'appellation')} selected={filters.appellation} onchange={(v) => setList('appellation', v)} />
 		<MultiSelect label="Grape" options={grapeOptions(all)} selected={filters.grape} onchange={(v) => setList('grape', v)} />
@@ -188,24 +192,18 @@
 			<MultiSelect label="Style" options={styleOptions(all)} selected={filters.style} onchange={(v) => setList('style', v)} />
 		{/if}
 		<MultiSelect label="Vintage" options={options(all, 'vintage')} selected={filters.vintage} onchange={(v) => setList('vintage', v)} />
-		<MultiSelect label="Storage" options={options(all, 'location_group')} selected={filters.group} onchange={(v) => setList('group', v)} />
 		<MultiSelect label="Bin" options={options(all, 'location')} selected={filters.loc} onchange={(v) => setList('loc', v)} />
-		{#if activeCount(filters)}
-			<button class="reset" onclick={() => setFilters(emptyFilters())}>Clear all</button>
-		{/if}
-	</div>
-	{#if activeCount(filters)}
-		<div class="chips">
-			{#each Object.entries(filters) as [key, values]}
-				{#if Array.isArray(values)}
-					{#each values as v}
-						<button class="chip" onclick={() => setList(key as ListKey, values.filter((x) => x !== v))}>{#if key === 'region'}<RegionName name={v} />{:else}{v}{/if} ✕</button>
-					{/each}
-				{/if}
-			{/each}
-		</div>
-	{/if}
-</div>
+	{/snippet}
+	{#snippet chips()}
+		{#each Object.entries(filters) as [key, values]}
+			{#if Array.isArray(values)}
+				{#each values as v}
+					<button class="chip" onclick={() => setList(key as ListKey, values.filter((x) => x !== v))}>{#if key === 'region'}<RegionName name={v} />{:else}{v}{/if} ✕</button>
+				{/each}
+			{/if}
+		{/each}
+	{/snippet}
+</FilterBar>
 
 <!-- The storage cards sit on the page itself: not cards in a card -->
 {#if onMap}
@@ -273,6 +271,7 @@
 	/* in the column over the map: the title, its buttons on a line of their own under it */
 	:global(html.map-full) .page-head {
 		flex-direction: column;
+		flex-wrap: nowrap; /* one column of the card's width: its tiles scroll in it, on a phone */
 		align-items: stretch;
 		gap: 10px;
 	}
@@ -296,52 +295,6 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-	}
-	.filters {
-		padding: 12px;
-		margin-bottom: 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		position: relative;
-		z-index: 10;
-	}
-	.search {
-		width: 100%;
-		padding: 9px 12px;
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		background: var(--surface-2);
-		outline: none;
-	}
-	.search:focus {
-		border-color: var(--accent);
-	}
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		align-items: center;
-	}
-	.reset {
-		border: none;
-		background: none;
-		color: var(--accent);
-		cursor: pointer;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.chip {
-		border: none;
-		border-radius: 12px;
-		padding: 2px 10px;
-		background: var(--accent-soft);
-		color: var(--accent);
-		font-size: 12px;
-		cursor: pointer;
 	}
 	.panel {
 		overflow: visible;

@@ -117,6 +117,37 @@
 	$effect(() => {
 		if (Object.keys(bottleErrors).length) detailsOpen = true;
 	});
+	const MORE_KEY = 'winelib-tasting-more';
+	const lastMore = () => {
+		try {
+			return localStorage.getItem(MORE_KEY) === 'open';
+		} catch {
+			return false;
+		}
+	};
+	let moreOpen = $state(t ? true : lastMore());
+	$effect(() => {
+		if (errors.rating || errors.glasses || errors.sequence) moreOpen = true;
+	});
+	$effect(() => {
+		if (t) return;
+		try {
+			localStorage.setItem(MORE_KEY, moreOpen ? 'open' : 'closed');
+		} catch {
+			/* not kept: private browsing */
+		}
+	});
+	const moreSummary = $derived(
+		[
+			rating === null ? 'No score' : `${rating}/100`,
+			glasses === null ? null : `${halves(glasses)} ${glasses > 1 ? 'glasses' : 'glass'}`,
+			evening?.count && sequence ? `${ordinal(sequence)} wine that evening` : null,
+			...styles,
+			tags
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 	const detailsSummary = $derived(
 		[details.bottle_size, details.price ? `${details.price} ${details.currency}` : null, details.provenance, details.vendor]
 			.filter(Boolean)
@@ -236,8 +267,17 @@
 				<PlacePicker bind:value={place} placeTypes={options.place_types} id="t-place" error={errors.place ?? errors['place.name']} />
 			</div>
 			<Field label="Notes" for="t-notes" span>
-				<textarea id="t-notes" rows="5" bind:value={notes} placeholder="Explosive nose of…"></textarea>
+				<textarea id="t-notes" rows="4" bind:value={notes} placeholder="Explosive nose of…"></textarea>
 			</Field>
+			<div class="span">
+				<PhotoField place={place?.name} {date} bind:file={photo.file} bind:remove={photo.remove} />
+			</div>
+		</div>
+	</Section>
+
+	<!-- a note is the wine, the place and what you thought: the rest a tap away, open again next time if left open -->
+	<Section title="Score, glasses and style" collapsible bind:open={moreOpen} summary={moreSummary}>
+		<div class="grid">
 			<Field label="Your score" for="t-rating" span hint="Leave it empty for no score">
 				<div class="score">
 					<input id="t-rating" type="range" min="70" max="100" step="1" value={rating ?? 70}
@@ -276,9 +316,6 @@
 			<Field label="Tags" for="t-tags" span hint="The occasion or this bottle, comma separated: Dinner, Gift, corked">
 				<input id="t-tags" bind:value={tags} />
 			</Field>
-			<div class="span">
-				<PhotoField place={place?.name} {date} bind:file={photo.file} bind:remove={photo.remove} />
-			</div>
 		</div>
 	</Section>
 

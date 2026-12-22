@@ -451,11 +451,19 @@ html.map-full main > .page-head {
 	html.map-full main > * {
 		pointer-events: auto;
 	}
-	/* the map alone (its Full map tap): the page's cards slid away under the bottom bar */
-	html.map-only main {
-		visibility: hidden;
-		max-height: 100dvh;
+	html.map-full main {
+		transition: transform 0.25s ease;
+	}
+	/* the map alone (the handle pulled down or tapped, SheetHandle; a detail page's Full map): the page slid away, its
+	   top still showing. A touch there is the handle's */
+	html.map-full.sheet-down main {
+		transform: translateY(var(--sheet-drop, 40dvh));
+		max-height: calc(100dvh - var(--nav-h, 52px));
+		min-height: 0;
 		overflow: hidden;
+	}
+	html.map-full.sheet-down main > *:not(.sheet-handle) {
+		pointer-events: none;
 	}
 }
 
@@ -499,6 +507,27 @@ html.map-full main > .page-head {
 }
 .stat-tile .sub {
 	font-size: 11px;
+}
+
+/* A phone: the totals on one line, scrolled sideways */
+@media (max-width: 760px) {
+	.stat-tiles {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.stat-tiles::-webkit-scrollbar {
+		display: none;
+	}
+	.stat-tile {
+		flex: 1 0 auto;
+	}
+}
+
+/* A button's icon with its word beside it */
+.btn .plus {
+	font-weight: 700;
+	margin-right: -4px;
 }
 
 /* A place's kind told by its type, the same on the map and in the text (a page's trail, a map's card and legend):

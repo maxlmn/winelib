@@ -6,6 +6,8 @@
 	import type { WineDetail } from '#lib/api/details.ts';
 	import { shapesUrl } from '#lib/api/details.ts';
 	import type { RegionColors } from '#lib/types.ts';
+	import Change from '#lib/components/Change.svelte';
+	import { money, pct, plural } from '#lib/format.ts';
 	import { links } from '#lib/links.ts';
 	import CellarSection from './CellarSection.svelte';
 	import DetailHeader from './DetailHeader.svelte';
@@ -80,6 +82,24 @@
 		return configured('bordeaux_index') && !!key && cellarHere.some((b) => (b.location ?? '').toLowerCase().includes(key));
 	});
 	const tastings = $derived(allVintages ? wine.tastings : tastingsHere);
+	const mine = $derived(cellarHere.length > 0 || tastingsHere.length > 0);
+	// Your bottles of this vintage in one line, under its name: how many, where, what one cost and is worth (the
+	// average, in the main currency; its worth only over the bottles with a market price)
+	const holding = $derived.by(() => {
+		if (!cellarHere.length) return null;
+		const each = (xs: typeof cellarHere, k: 'price_base' | 'market_base') => {
+			const n = sum(xs);
+			return n ? xs.reduce((t, b) => t + b.qty * b[k], 0) / n : 0;
+		};
+		const bought = cellarHere.filter((b) => b.price);
+		const priced = cellarHere.filter((b) => b.last_price);
+		const places = [...new Set(cellarHere.map((b) => (b.location_group === appSettings.other_group ? b.location : b.location_group)).filter(Boolean))];
+		const both = priced.filter((b) => b.price);
+		return {
+			qty: sum(cellarHere), places, paid: each(bought, 'price_base'), worth: each(priced, 'market_base'),
+			change: both.length ? pct(each(both, 'price_base'), each(both, 'market_base')) : null
+		};
+	});
 
 	const inCellar = $derived(wine.vintages.filter((v) => v.bottles));
 	const tasted = $derived(wine.vintages.filter((v) => v.tastings));
@@ -177,6 +197,14 @@
 {/snippet}
 
 {#snippet under()}
+	{#if holding}
+		<p class="holding">
+			<b><span class="num">{plural(holding.qty, 'bottle')}</span></b>
+			{#if holding.places.length}<span>{holding.places.join(', ')}</span>{/if}
+			{#if holding.paid}<span title="What a bottle cost, on average">Paid <b class="num">{money(holding.paid)}</b></span>{/if}
+			{#if holding.worth}<span title="A bottle's last market price">Worth <b class="num">{money(holding.worth)}</b>{#if holding.change !== null}{' '}<Change value={holding.change} />{/if}</span>{/if}
+		</p>
+	{/if}
 	{#if grapes.length || wine.blend || drink}
 		<p class="about">
 			{#if grapes.length}<span class="grape-icon" aria-hidden="true"><Icon name="grape" size={13} /></span>{/if}{#each grapes as g, i (g.name)}{#if i}, {/if}<a href={links.grape(g.name)}>{g.name}</a>{#if g.share && g.share < 100}{' '}<span class="muted num">{+g.share.toFixed(1)}%</span>{/if}{/each}
@@ -228,91 +256,103 @@
 	</div>
 </DetailHeader>
 
-<div class="row">
-		<CriticScores wineId={wine.id} scores={wine.scores} bind:adding={addingScore} />
-		{#if showVintages}
-			<section class="card vintages">
-				<h2>Vintages <span class="muted num">{wine.vintages.length}</span>
-				</h2>
-				<div class="decades">
-					{#each decades.rows as [d, slots] (d)}
-						<span class="decade num">{d}s</span>
-						{#each slots as vs, i (i)}
-							<span class="slot">
-								{#each vs as v (v.id)}
-									<a class="cell num" class:current={v.id === wine.id} class:owned={v.bottles > 0} class:tasted={v.tastings > 0} href={links.wine(v.id)} title={vTitle(v)}>
-										<span class="yy">’{String(d + i).slice(2)}</span>
-										<span class="marks">
-											{#if v.bottles}<span class="n">{v.bottles}</span>{/if}{#if v.tastings}<span class="tick">✓</span>{/if}{#if v.lists?.length}<span class="listed"><Icon name="bookmark" size={9} /></span>{/if}
-										</span>
-										<span class="sc">{v.score ? String(v.score).replace(/[()]/g, '') : ''}</span>
-									</a>
-								{:else}
-									<span class="cell none num" aria-hidden="true">’{String(d + i).slice(2)}</span>
-								{/each}
-							</span>
-						{/each}
-					{/each}
-				</div>
-				{#if decades.other.length}
-				<div class="chips other">
-					{#each decades.other as v (v.id)}
-						<a
-							class="chip num"
-							class:current={v.id === wine.id}
-							class:owned={v.bottles > 0}
-							href={links.wine(v.id)}
-							title={[v.bottles && `${v.bottles} in cellar`, v.tastings && `tasted ${v.tastings}×`, v.scores, v.lists?.length && `on ${v.lists.join(', ')}`].filter(Boolean).join(' · ') || undefined}
-						>
-							{v.vintage}{#if v.bottles}<span class="n">{v.bottles}</span>{/if}{#if v.tastings}<span class="tick">✓</span>{/if}{#if v.score}<span class="score">{v.score}</span>{/if}{#if v.lists?.length}<span class="listed"><Icon name="bookmark" size={11} /></span>{/if}
-						</a>
-					{/each}
-				</div>
-				{/if}
-			</section>
-		{/if}
-	</div>
-
-
-<!-- a bottle of it, opened from the Cellar card: its own card, above that one -->
-{#if bottle}
-	<BottleCard b={bottle} {wine} />
+<!-- what's yours first: its bottles and your notes, when it has any; then what's said of it and its vintages -->
+{#if mine}
+	{@render own()}
+	{@render known()}
+{:else}
+	{@render known()}
+	{@render own()}
 {/if}
 
-<Tabs
-	tabs={[
-		{ id: 'cellar', label: 'Cellar', count: sum(cellar) },
-		{ id: 'history', label: 'History', count: tastings.length }
-	]}
-	initial={!cellarHere.length && tastingsHere.length ? 'history' : 'cellar'}
->
-	{#snippet tools()}
-		{#if wine.vintages.length > 1}
-			<div class="seg">
-				<button class:on={!allVintages} onclick={() => (allVintages = false)}>This vintage</button>
-				<button class:on={allVintages} onclick={() => (allVintages = true)}>All vintages</button>
-			</div>
-		{/if}
-	{/snippet}
-	{#snippet children(tab)}
-		{#if tab === 'cellar'}
-			<CellarSection
-				plain
-				current={bottleId}
-				bottles={cellar}
-				{regionColors}
-				empty={allVintages ? 'No bottles of any vintage in stock.' : 'No bottles of this vintage in stock.'}
-			/>
-			{#if atBi}<BiQuote wineId={wine.id} />{/if}
-		{:else}
-			<TastingHistory
-				{tastings}
-				{regionColors}
-				empty={allVintages ? 'No tasting notes for any vintage.' : 'No tasting notes for this vintage.'}
-			/>
-		{/if}
-	{/snippet}
-</Tabs>
+{#snippet known()}
+	<div class="row">
+			<CriticScores wineId={wine.id} scores={wine.scores} bind:adding={addingScore} />
+			{#if showVintages}
+				<section class="card vintages">
+					<h2>Vintages <span class="muted num">{wine.vintages.length}</span>
+					</h2>
+					<div class="decades">
+						{#each decades.rows as [d, slots] (d)}
+							<span class="decade num">{d}s</span>
+							{#each slots as vs, i (i)}
+								<span class="slot">
+									{#each vs as v (v.id)}
+										<a class="cell num" class:current={v.id === wine.id} class:owned={v.bottles > 0} class:tasted={v.tastings > 0} href={links.wine(v.id)} title={vTitle(v)}>
+											<span class="yy">’{String(d + i).slice(2)}</span>
+											<span class="marks">
+												{#if v.bottles}<span class="n">{v.bottles}</span>{/if}{#if v.tastings}<span class="tick">✓</span>{/if}{#if v.lists?.length}<span class="listed"><Icon name="bookmark" size={9} /></span>{/if}
+											</span>
+											<span class="sc">{v.score ? String(v.score).replace(/[()]/g, '') : ''}</span>
+										</a>
+									{:else}
+										<span class="cell none num" aria-hidden="true">’{String(d + i).slice(2)}</span>
+									{/each}
+								</span>
+							{/each}
+						{/each}
+					</div>
+					{#if decades.other.length}
+					<div class="chips other">
+						{#each decades.other as v (v.id)}
+							<a
+								class="chip num"
+								class:current={v.id === wine.id}
+								class:owned={v.bottles > 0}
+								href={links.wine(v.id)}
+								title={[v.bottles && `${v.bottles} in cellar`, v.tastings && `tasted ${v.tastings}×`, v.scores, v.lists?.length && `on ${v.lists.join(', ')}`].filter(Boolean).join(' · ') || undefined}
+							>
+								{v.vintage}{#if v.bottles}<span class="n">{v.bottles}</span>{/if}{#if v.tastings}<span class="tick">✓</span>{/if}{#if v.score}<span class="score">{v.score}</span>{/if}{#if v.lists?.length}<span class="listed"><Icon name="bookmark" size={11} /></span>{/if}
+							</a>
+						{/each}
+					</div>
+					{/if}
+				</section>
+			{/if}
+		</div>
+{/snippet}
+
+{#snippet own()}
+	<!-- a bottle of it, opened from the Cellar card: its own card, above that one -->
+	{#if bottle}
+		<BottleCard b={bottle} {wine} />
+	{/if}
+
+	<Tabs
+		tabs={[
+			{ id: 'cellar', label: 'Cellar', count: sum(cellar) },
+			{ id: 'history', label: 'History', count: tastings.length }
+		]}
+		initial={!cellarHere.length && tastingsHere.length ? 'history' : 'cellar'}
+	>
+		{#snippet tools()}
+			{#if wine.vintages.length > 1}
+				<div class="seg">
+					<button class:on={!allVintages} onclick={() => (allVintages = false)}>This vintage</button>
+					<button class:on={allVintages} onclick={() => (allVintages = true)}>All vintages</button>
+				</div>
+			{/if}
+		{/snippet}
+		{#snippet children(tab)}
+			{#if tab === 'cellar'}
+				<CellarSection
+					plain
+					current={bottleId}
+					bottles={cellar}
+					{regionColors}
+					empty={allVintages ? 'No bottles of any vintage in stock.' : 'No bottles of this vintage in stock.'}
+				/>
+				{#if atBi}<BiQuote wineId={wine.id} />{/if}
+			{:else}
+				<TastingHistory
+					{tastings}
+					{regionColors}
+					empty={allVintages ? 'No tasting notes for any vintage.' : 'No tasting notes for this vintage.'}
+				/>
+			{/if}
+		{/snippet}
+	</Tabs>
+{/snippet}
 
 <style>
 	/* the label centred in the header's column, the lists under it */
@@ -344,6 +384,17 @@
 		50% {
 			opacity: 0.45;
 		}
+	}
+	/* yours: how many, where, paid and worth */
+	.holding {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
+		margin: 8px 0 4px;
+		padding: 7px 10px;
+		border-radius: 8px;
+		background: var(--surface-2);
+		font-size: 13px;
 	}
 	/* the grapes, blend, drinking window: one line under the appellation */
 	.about {

@@ -22,6 +22,17 @@
 - New vintage: the form starts with an empty drinking window; the previous vintage's no longer carries over.
 - Faster search (Ctrl K): what it searches is kept ready between keystrokes, its names folded once, rebuilt when
   something changes; a query answers in tens of milliseconds, not half a second.
+- On a phone, the page is a sheet over the map: drag its handle down for the whole map, or up over it for the list; a
+  tap does the same, and another brings you back to where you were. The stat tiles stay on one line that scrolls.
+- Cellar and Tasting Notes: the main filters in view, the others under More (on a phone, all behind Filters); the
+  color heading stays at the top as its bottles scroll by, with their storage.
+- A wine's page starts with what's yours: how many bottles, where, what one cost and is worth, then your bottles and
+  notes, ahead of the critics.
+- Summary: new producers this year, and the wines opened most; your average score and best scored show from 20
+  scored tastings.
+- Tasting form: the wine, date, place, notes and photo; the score, glasses, order, style and tags fold away, and stay open
+  if you leave them so.
+- Buttons with words on Home and Tasting Notes, and a wine's region in readable text beside its color.
 
 ## v0.9.5
 
