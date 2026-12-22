@@ -27,13 +27,16 @@
 		prices?: boolean;
 		/** the wines' labels (a producer's page): each line's, small, opening larger */
 		labels?: Record<number, { url: string; from_vintage: string | null }>;
+		/** each line's number of bottles (not where the page has just said it: a wine's only line; the current
+		 * bottle's is on its card) */
+		counts?: boolean;
 		/** a bottle pointed at (hovered, or tapped outside its links), e.g. for a map to show its wine */
 		onwine?: (b: Bottle) => void;
 		/** the bottle shown there: its line marked */
 		shown?: number | null;
 	}
 
-	let { bottles, regionColors, empty = 'Nothing in the cellar.', plain = false, current = null, prices = false, labels = {}, onwine, shown = null }: Props = $props();
+	let { bottles, regionColors, empty = 'Nothing in the cellar.', plain = false, current = null, prices = false, labels = {}, counts = true, onwine, shown = null }: Props = $props();
 	const paid = (b: Bottle) => (b.price ? `${symbol(b.currency ?? appSettings.currency)}${Math.round(b.price).toLocaleString()}` : null);
 
 	const PAGE = 60;
@@ -94,7 +97,7 @@
 						<span class="num">{#if paid(b)}<b class="paid" title="Paid a bottle">{paid(b)}</b>{' · '}{/if}{b.qty} {b.qty === 1 ? 'bottle' : 'bottles'}</span>
 						<span>{[b.purchase_date && fmtDate(b.purchase_date), b.vendor].filter(Boolean).join(' · ')}</span>
 					{:else}
-						<span class="num">{b.qty} {b.qty === 1 ? 'bottle' : 'bottles'}</span>
+						{#if counts && b.bottle_id !== current}<span class="num">{b.qty} {b.qty === 1 ? 'bottle' : 'bottles'}</span>{/if}
 						<span>{where(b)}</span>
 					{/if}
 				</div>
