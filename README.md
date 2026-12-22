@@ -6,7 +6,7 @@ vineyard. It runs on your own computer: your data stays yours.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/demo-dark.gif">
-  <img alt="A walk through WineLib: the lists, a search, a wine's vineyard on the map, full size, the cellar's racks" src="screenshots/demo.gif">
+  <img alt="A walk through WineLib: the world's wine regions, Burgundy, a vineyard, its wine, the cellar, a year in wine" src="screenshots/demo.gif">
 </picture>
 
 ## What it does
@@ -18,22 +18,6 @@ your lists are waiting for first), flying to that bottle's vineyard.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/home-dark.png">
   <img alt="The home page: the map on your last evening's vineyards, what you opened and what to open tonight" src="screenshots/home.png">
-</picture>
-
-**Lists, a treasure hunt.** Wines to find and taste: a critic's top 100, Noble Rot's wines of the decade, the 1855
-classification, your wishlist. An entry is a wine, a cuvée (any vintage) or a producer, and ticks itself once you've
-tasted it: each list is a mosaic of bottle ends that fill in, in their region's colours, as you go. A wine's or a
-producer's page says which lists it's on. Print your bottles from a list as a wine list, or the whole list as a
-checklist.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/lists-dark.png">
-  <img alt="Your lists as mosaics of bottle ends, filled in as you taste them" src="screenshots/lists.png">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="screenshots/list-dark.png">
-  <img alt="A list: what you've tasted and what's left, with your bottles" src="screenshots/list.png">
 </picture>
 
 **The maps.** Every appellation of France (INAO), the EU, the US and Australia outlined, Burgundy's premiers
@@ -105,6 +89,22 @@ or save it as a PDF. From a list, it prints the whole list as a checklist too.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/winelist-dark.png">
   <img alt="The wine list: the cellar laid out like a restaurant's" src="screenshots/winelist.png">
+</picture>
+
+**Lists, a treasure hunt.** Wines to find and taste: a critic's top 100, Noble Rot's wines of the decade, the 1855
+classification, your wishlist. An entry is a wine, a cuvée (any vintage) or a producer, and ticks itself once you've
+tasted it: each list is a mosaic of bottle ends that fill in, in their region's colours, as you go. A wine's or a
+producer's page says which lists it's on. Print your bottles from a list as a wine list, or the whole list as a
+checklist.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/lists-dark.png">
+  <img alt="Your lists as mosaics of bottle ends, filled in as you taste them" src="screenshots/lists.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshots/list-dark.png">
+  <img alt="A list: what you've tasted and what's left, with your bottles" src="screenshots/list.png">
 </picture>
 
 **The tasting journal.** Tastings by occasion (a dinner, a restaurant, a trip), with your notes, ratings, photos and

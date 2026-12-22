@@ -24,6 +24,7 @@ const wine = await first('Gravières Blanc 2022', 'wine');
 const rouge = await first('Gravières Rouge 2022', 'wine'); // a wine with its vineyard: the lieux-dits around it
 const santenay = await first('Santenay', 'appellation');
 const list = (await api('/api/lists')).find((l) => /Atlas/.test(l.name)) ?? (await api('/api/lists'))[0];
+const gravieres = (await api(`/api/wines/${wine.id}`)).vineyard?.id; // its vineyard: the walk-through's
 const poyeux = await first('Rougeard Les Poyeux 2010', 'wine'); // the website's background: its vineyard, the lieu-dit Les Poyeux
 // the lie of the land: a steep vineyard's slope, geology, contours and shading. Its relief worked out first (as its
 // page's first visit would), so the map has its contours when the picture is taken
@@ -149,10 +150,10 @@ for (const dark of [false, true]) {
 // The walk-through (screenshots/demo.gif): frames of a visit, each with how long it stays (clip/<theme>/NN.png and
 // frames.json), put together by scripts/screenshots_compose.py
 if (!only.length || only.includes('clip')) {
-	for (const dark of [false, true]) {
+	const record = async (dark) => {
 		const dir = join(out, 'clip', dark ? 'dark' : 'light');
 		mkdirSync(dir, { recursive: true });
-		const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1, colorScheme: dark ? 'dark' : 'light' });
+		const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 0.75, colorScheme: dark ? 'dark' : 'light' });
 		const page = await ctx.newPage();
 		const frames = [];
 		const frame = async (ms) => {
@@ -163,28 +164,41 @@ if (!only.length || only.includes('clip')) {
 		const scroll = async (by, steps = 6) => {
 			for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, by / steps); await page.waitForTimeout(60); await frame(70); }
 		};
-		// the lists, one of them
-		await page.goto(root + '/lists'); await settle(page); await frame(1600);
-		await scroll(260); await frame(900);
-		await page.goto(root + `/lists/${list.id}`); await settle(page); await frame(1800);
-		// a search, letter by letter, to a wine
-		await page.keyboard.press('Control+k'); await page.waitForTimeout(300); await frame(500);
-		for (const c of 'gravieres') { await page.keyboard.type(c); await page.waitForTimeout(220); await frame(140); }
-		await page.waitForTimeout(600); await frame(900);
-		// the wine among what was found (a producer of that name comes first)
+		// the world's wine regions, closer on Europe, then Burgundy with its appellations drawn
+		await page.goto(root + '/map'); await settle(page, 3000); await frame(1800);
+		await page.mouse.move(563, 317); // about where Burgundy is
+		for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -300); await page.waitForTimeout(900); await frame(160); }
+		await settle(page, 1500); await frame(1000);
+		await page.getByPlaceholder(/Search region/).fill('bourg'); await page.waitForTimeout(300); await frame(600);
+		await page.locator('button.row.pick').filter({ hasText: 'Bourgogne' }).first().click();
+		await settle(page, 2500); await frame(900);
+		await page.getByRole('button', { name: /^Show all/ }).first().click(); await settle(page, 3500); await frame(2000);
+		// one of its vineyards: where it lies, its slope, its geology
+		await page.goto(root + `/vineyards/${gravieres}`); await settle(page, 4000); await frame(2600);
+		// its wine, found in a few letters
+		await page.keyboard.press('Control+k'); await page.waitForTimeout(300); await frame(300);
+		for (const c of 'gravieres') { await page.keyboard.type(c); await page.waitForTimeout(200); await frame(90); }
+		await page.waitForTimeout(600);
 		const found = page.locator('[data-index]').filter({ hasText: wine.title }).first();
 		await found.hover(); await page.waitForTimeout(200); await frame(900);
-		await found.click(); await settle(page, 3000); await frame(2200);
-		// its vineyard on the map, closer
-		for (let i = 0; i < 2; i++) { await page.locator('.maplibregl-ctrl-zoom-in').first().click(); await page.waitForTimeout(900); await frame(500); }
-		await frame(1400);
-		// the cellar's racks
-		await page.goto(root + '/cellar'); await settle(page); await frame(1200);
-		await scroll(420, 8); await frame(2400);
+		await found.click(); await settle(page, 3000); await frame(1600);
+		await scroll(420); await frame(1800);
+		// the cellar's bottles, by storage
+		await page.goto(root + '/cellar'); await settle(page); await frame(900);
+		await scroll(420, 6); await frame(1800);
+		// a year in wine: its dots by month, then by region
+		await page.goto(root + '/tastings?period=all'); await settle(page);
+		await page.getByRole('button', { name: 'A year in wine' }).click();
+		await page.getByLabel('Year', { exact: true }).selectOption({ label: await busiestYear() }).catch(() => {});
+		await page.getByRole('dialog').getByRole('button', { name: dark ? 'Dark' : 'Light', exact: true }).click();
+		await page.getByRole('button', { name: 'Regions', exact: true }).click();
+		for (let i = 0; i < 22; i++) { await frame(130); await page.waitForTimeout(520); }
+		await page.waitForTimeout(3000); await frame(3000);
 		const { writeFileSync } = await import('node:fs');
 		writeFileSync(join(dir, 'frames.json'), JSON.stringify(frames));
 		console.log(`${dir}: ${frames.length} frames`);
 		await ctx.close();
-	}
+	};
+	await Promise.all([record(false), record(true)]);
 }
 await browser.close();
