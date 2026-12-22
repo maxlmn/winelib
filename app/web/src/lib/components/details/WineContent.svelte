@@ -197,7 +197,8 @@
 {/snippet}
 
 {#snippet under()}
-	{#if holding}
+	<!-- (not when its only purchase is open: its card says the same) -->
+	{#if holding && !(bottle && cellarHere.length === 1 && cellarHere[0].bottle_id === bottle.id)}
 		<p class="holding">
 			<b><span class="num">{plural(holding.qty, 'bottle')}</span></b>
 			{#if holding.places.length}<span>{holding.places.join(', ')}</span>{/if}
@@ -320,7 +321,7 @@
 
 	<Tabs
 		tabs={[
-			{ id: 'cellar', label: 'Cellar', count: sum(cellar) },
+			{ id: 'cellar', label: 'Cellar', count: holding && !allVintages ? undefined : sum(cellar) },
 			{ id: 'history', label: 'History', count: tastings.length }
 		]}
 		initial={!cellarHere.length && tastingsHere.length ? 'history' : 'cellar'}
@@ -336,6 +337,7 @@
 		{#snippet children(tab)}
 			{#if tab === 'cellar'}
 				<CellarSection
+					counts={allVintages || cellarHere.length > 1}
 					plain
 					current={bottleId}
 					bottles={cellar}

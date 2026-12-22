@@ -27,7 +27,7 @@
 - Cellar and Tasting Notes: the main filters in view, the others under More (on a phone, all behind Filters); the
   color heading stays at the top as its bottles scroll by, with their storage.
 - A wine's page starts with what's yours: how many bottles, where, what one cost and is worth, then your bottles and
-  notes, ahead of the critics.
+  notes, ahead of the critics. The number of bottles is said once, not again on its tab, its line and its card.
 - Summary: new producers this year, and the wines opened most; your average score and best scored show from 20
   scored tastings.
 - Tasting form: the wine, date, place, notes and photo; the score, glasses, order, style and tags fold away, and stay open
