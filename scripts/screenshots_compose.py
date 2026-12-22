@@ -54,8 +54,12 @@ def clip(folder, dark):
     with open(os.path.join(src, "frames.json"), encoding="utf-8") as f:
         frames = json.load(f)
     images = [Image.open(os.path.join(src, fr["file"])).convert("RGB") for fr in frames]
-    # one palette for the whole clip (the first frames' colours), so the frames don't flicker
-    palette = images[0].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+    # one palette for the whole clip (every frame's colours, the maps' and the pages'), so the frames don't flicker
+    w, h = images[0].width // 3, images[0].height // 3
+    sheet = Image.new("RGB", (w, h * len(images)))
+    for i, im in enumerate(images):
+        sheet.paste(im.resize((w, h), Image.NEAREST), (0, i * h))
+    palette = sheet.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
     quantized = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in images]
     quantized[0].save(os.path.join(folder, f"demo{'-dark' if dark else ''}.gif"), save_all=True, append_images=quantized[1:],
                       duration=[fr["ms"] for fr in frames], loop=0, optimize=True)

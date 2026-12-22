@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The walk-through on the website and in the README starts on the map: the world's wine regions, Burgundy, a vineyard, its
+  wine, the cellar, then a year in wine.
+
 ## v0.9.6
 
 - A year in wine (Tasting Notes): the year's wines as dots, appearing in the order they were drunk in their month's
