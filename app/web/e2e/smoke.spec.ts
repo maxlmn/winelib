@@ -26,7 +26,7 @@ test('the main pages load without errors', async ({ page }) => {
 
 test("the home page's dice opens one of your wines", async ({ page }) => {
 	await page.goto('/');
-	await page.getByRole('button', { name: 'A wine at random' }).click();
+	await page.getByRole('button', { name: 'Random' }).click();
 	await expect(page).toHaveURL(/\/wines\/\d+$/);
 	await expect(page.locator('main h1')).toBeVisible();
 });
@@ -307,7 +307,7 @@ test.describe('a phone', () => {
 		await expect
 			.poll(async () => {
 				if (!(await card.count())) {
-					await page.mouse.click(195, 155);
+					await page.mouse.click(135, 155); // beside the page's handle
 					// (a finger leaves: no hover)
 					await page.mouse.move(195, 690);
 				}
@@ -317,7 +317,8 @@ test.describe('a phone', () => {
 		await expect
 			.poll(async () => {
 				const box = (await card.boundingBox())!;
-				return box.y >= 100 && box.y + box.height <= (await head.boundingBox())!.y + 1;
+				// (above the handle too: SheetHandle)
+				return box.y >= 100 && box.y + box.height <= (await page.locator('.sheet-handle').boundingBox())!.y + 1;
 			})
 			.toBe(true);
 	});
