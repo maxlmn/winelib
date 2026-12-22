@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.9.6
 
 - A year in wine (Tasting Notes): the year's wines as dots, appearing in the order they were drunk in their month's
   column, then gathering into a mosaic by region with each one's count and share. Light or dark; the page's filters
