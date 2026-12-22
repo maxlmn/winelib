@@ -197,10 +197,13 @@
 			<!-- by colour, then region, then appellation: one column, a colour's heading over its regions -->
 			<div class="sections">
 				{#each c.sections as s (s.title)}
-					<h4><ColorMark color={s.color} />{s.title} <span class="muted num">{s.qty}</span></h4>
+					<section>
+					<!-- it stays at the top while its wines scroll by: which colour, in which storage -->
+					<h4><ColorMark color={s.color} />{s.title} <span class="muted num">{s.qty}</span><span class="in muted">{c.name}</span></h4>
 					{#each s.regions as r (r.region)}
 						{@render wineList(regionLabel(r.region), r.lines, r.lines.reduce((n, b) => n + b.qty, 0), regionColor(r.region), true)}
 					{/each}
+					</section>
 				{/each}
 			</div>
 		{/if}
@@ -212,7 +215,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		margin-bottom: 10px;
-		overflow: hidden;
+		overflow: clip; /* not hidden: its headings stick to the window's top */
 		background: var(--surface);
 	}
 	summary {
@@ -255,9 +258,23 @@
 		padding: 14px 16px 6px;
 	}
 	.sections h4 {
-		margin-top: 6px;
-		padding-bottom: 4px;
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		margin: 6px -16px 8px;
+		padding: 6px 16px 5px;
+		background: var(--surface);
 		border-bottom: 1px solid var(--border);
+	}
+	.sections .in {
+		margin-left: auto;
+		font-size: 12px;
+		font-weight: 400;
+	}
+	@media (max-width: 760px) {
+		.sections h4 {
+			top: var(--nav-h, 52px); /* under the bar */
+		}
 	}
 	/* a region under its colour: its name small, its colour's bar */
 	h5 {

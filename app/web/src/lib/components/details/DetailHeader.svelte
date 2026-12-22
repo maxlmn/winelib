@@ -12,7 +12,7 @@
 		/** before `kind`: person for a producer, globe for a region... */
 		icon?: IconName;
 		title: Snippet | string;
-		/** region > sub-region > village, the region drawn in its color; an item may be a link ({ label, href }) and say
+		/** region > sub-region > village, the region with its color's dot; an item may be a link ({ label, href }) and say
 		 *  what kind of place it is (`place`: its type, app.css's .place-*) and its cru (`cru`: its badge) */
 		trail?: (string | Part | null | undefined)[];
 		regionColor?: string | null;
@@ -115,9 +115,20 @@
 		flex-wrap: wrap;
 		gap: 0 6px;
 	}
+	/* the region in the text's colour, its own as a dot before it: many are too pale to read (Champagne's yellow) */
 	.region {
-		color: var(--region);
+		color: var(--text);
 		font-weight: 600;
+	}
+	.region::before {
+		content: '';
+		display: inline-block;
+		width: 9px;
+		height: 9px;
+		margin-right: 6px;
+		border-radius: 50%;
+		background: var(--region);
+		box-shadow: inset 0 0 0 1px #0000001a;
 	}
 	.sep {
 		opacity: 0.6;

@@ -119,11 +119,11 @@
 		</p>
 	</div>
 	<div class="actions">
-		<a class="btn icon primary" href={links.newTasting()} title="Add a tasting" aria-label="Add a tasting"><span class="plus">+</span><Icon name="glass" size={15} /></a>
-		<a class="btn icon primary" href={links.newBottle()} title="Add a purchase" aria-label="Add a purchase"><span class="plus">+</span><Icon name="bottle" size={15} /></a>
-		<a class="btn icon" href={links.newVisit()} title="Add a restaurant visit" aria-label="Add a restaurant visit"><span class="plus">+</span><Icon name="pin" size={15} /></a>
+		<a class="btn primary" href={links.newTasting()} title="Add a tasting"><span class="plus">+</span><Icon name="glass" size={15} />Tasting</a>
+		<a class="btn primary" href={links.newBottle()} title="Add a purchase"><span class="plus">+</span><Icon name="bottle" size={15} />Bottle</a>
+		<a class="btn" href={links.newVisit()} title="Add a restaurant visit"><span class="plus">+</span><Icon name="pin" size={15} />Visit</a>
 		{#if wineIds.length}
-			<button class="btn icon" onclick={randomWine} title="A wine at random" aria-label="A wine at random"><Icon name="dice" size={15} /></button>
+			<button class="btn" onclick={randomWine} title="A wine at random"><Icon name="dice" size={15} />Random</button>
 		{/if}
 	</div>
 </div>
@@ -169,6 +169,21 @@
 		display: flex;
 		gap: 8px;
 		flex-wrap: wrap;
+	}
+	.actions :global(.btn.primary:hover) {
+		color: var(--on-accent);
+	}
+	@media (max-width: 400px) {
+		.actions {
+			gap: 6px;
+		}
+		.actions .btn {
+			padding: 6px 8px;
+			font-size: 13px;
+		}
+		.actions .plus {
+			display: none; /* the four on one line */
+		}
 	}
 	.stats {
 		display: flex;

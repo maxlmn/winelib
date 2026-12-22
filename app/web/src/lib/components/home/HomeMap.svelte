@@ -3,6 +3,8 @@
 	 * Opened on `focus` (the latest tasting's wine) when there's one: its vineyard, else its appellation (drawn), else its
 	 * region with its neighbours; else on where most of your wine comes from. */
 	import { onMount } from 'svelte';
+	import { sheet } from '#lib/sheet.svelte.ts';
+	import type { Map as MlMap } from 'maplibre-gl';
 	import { portal } from '#lib/portal.ts';
 	import WineMap from '#lib/components/WineMap.svelte';
 	import type { Layers, Selection } from '#lib/components/WineMap.svelte';
@@ -68,6 +70,15 @@
 	let winWidth = $state(1024);
 	let winHeight = $state(768);
 	const phone = $derived(winWidth <= 760);
+	// the page slid away: what was centred over its cards is centred on the screen (and back)
+	let mlmap: MlMap | null = null;
+	let wasDown = false;
+	$effect(() => {
+		const down = sheet.down;
+		if (down === wasDown) return;
+		wasDown = down;
+		if (full && phone) mlmap?.panBy([0, ((down ? -1 : 1) * Math.round(winHeight * 0.45)) / 2], { duration: 300 });
+	});
 
 	// The focused wine's vineyard and appellation (its page's shapes), kept by wine: a wine hovered again isn't asked
 	// again, and the map keeps the last one shown while the next is asked (it flies there once it has it)
@@ -244,7 +255,8 @@
 			worldCopies={false}
 			cardSide={full && !phone ? 'right' : 'left'}
 			padLeft={full && !phone ? padColumn : 0}
-			padBottom={full && phone ? Math.round(winHeight * 0.45) : 0}
+			onmap={(m) => (mlmap = m)}
+			padBottom={full && phone && !sheet.down ? Math.round(winHeight * 0.45) : 0}
 		/>
 		{#if caption}<div class="caption" style:left={full && !phone ? `${padColumn}px` : null}>{caption}</div>{/if}
 	{:else if failed}
@@ -299,6 +311,9 @@
 		}
 		.home-map.full :global(.maplibregl-ctrl-bottom-left) {
 			left: 0;
+		}
+		:global(html.sheet-down) .home-map.full :global(:is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right)) {
+			bottom: 100px;
 		}
 	}
 	.home-map {

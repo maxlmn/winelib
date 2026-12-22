@@ -138,13 +138,19 @@ def _wine(row, **extra):
 
 
 def tasting_highlights(session, rows):
-    """Your best-scored wines (each once, at its best), the places you've been most (days there, with or without
-    wine) and the busiest evening (the most wines at one occasion)."""
+    """Your best-scored wines (each once, at its best), those you've opened most (a cuvée's vintages together), the
+    places you've been most (days there, with or without wine) and the busiest evening (the most wines at one
+    occasion)."""
     best = {}
     for r in rows:
         if r["rating"] is not None and (r["wine_id"] not in best or r["rating"] > best[r["wine_id"]]["rating"]):
             best[r["wine_id"]] = r
     top = sorted(best.values(), key=lambda r: (-r["rating"], -(r["date"].toordinal() if r["date"] else 0)))[:HIGHLIGHTS]
+
+    opened = defaultdict(list)  # a producer's wines without a cuvée name are told apart by appellation and color
+    for r in rows:
+        opened[r["producer_id"], r["cuvee"] or (r["appellation_id"], r["color"])].append(r)
+    most = sorted(opened.values(), key=lambda ws: (-len(ws), ws[0]["producer"], ws[0]["cuvee"] or ""))[:HIGHLIGHTS]
 
     days = union(select(TastingNote.date, TastingNote.place_id).where(TastingNote.place_id.isnot(None)),
                  select(RestaurantVisit.date, RestaurantVisit.place_id)).subquery()
@@ -161,11 +167,23 @@ def tasting_highlights(session, rows):
     return {
         "best": [_wine(r, id=r["tasting_id"], rating=r["rating"], date=r["date"].isoformat() if r["date"] else None)
                  for r in top],
+        # each as its last one opened, with how many times and over how many vintages
+        "opened": [_wine(max(ws, key=lambda r: (r["date"] or date.min, r["tasting_id"])), appellation=ws[0]["appellation"],
+                         count=len(ws), vintages=len({r["vintage"] for r in ws})) for ws in most if len(ws) > 1],
         "places": [{"id": p.id, "name": p.name, "type": p.type, "city": p.city, "visits": p.visits} for p in places],
         "evening": {"date": busiest[0]["date"].isoformat(), "place_id": busiest[0]["place_id"],
                     "place": busiest[0]["place"] or busiest[0]["location"],
                     "wines": [_wine(r, id=r["tasting_id"]) for r in busiest]} if busiest else None,
     }
+
+
+def new_producers(rows, year):
+    """How many producers you tasted for the first time that year. An undated tasting came before."""
+    first = {}
+    for r in rows:
+        y = r["date"].year if r["date"] else 0
+        first[r["producer_id"]] = min(first.get(r["producer_id"], y), y)
+    return {"year": year, "count": sum(1 for y in first.values() if y == year)}
 
 
 @router.get("/api/summary/tastings")
@@ -184,6 +202,7 @@ def tasting_summary(session: Session = Depends(get_session)):
         "wines": len(wines),
         "rated": len(ratings),
         "avg_rating": round(sum(ratings) / len(ratings), 1) if ratings else None,
+        "new_producers": new_producers(rows, date.today().year),
         "michelin": michelin(session),
         "highlights": tasting_highlights(session, rows),
         **tally.charts(),

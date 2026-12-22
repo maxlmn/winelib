@@ -12,6 +12,7 @@
 	import { cruShade, darken, shortName } from '#lib/cru.ts';
 	import { FALLBACK_REGION } from '#lib/colors.ts';
 	import { untrack } from 'svelte';
+	import { sheet } from '#lib/sheet.svelte.ts';
 	import { portal } from '#lib/portal.ts';
 	import type { LieuAction, Layers } from '#lib/components/WineMap.svelte';
 	import { DEFAULT_LAYERS } from '#lib/components/WineMap.svelte';
@@ -65,19 +66,18 @@
 	let winWidth = $state(1024);
 	let winHeight = $state(768);
 	// A phone: the legend folded to one row (its list opens on a tap), and the map alone on the screen at a tap (the
-	// page's cards set aside, html.map-only in app.css)
+	// page slid away, as with its handle: lib/sheet.svelte.ts)
 	const phone = $derived(winWidth <= 760);
 	let legendOpen = $state(false);
-	let mapOnly = $state(false);
+	const mapOnly = $derived(sheet.down);
+	const toggleMapOnly = () => (sheet.down = !sheet.down);
 	// the view kept, moved by half the cards' height: what was centred over them is centred on the screen
-	function toggleMapOnly() {
-		mapOnly = !mapOnly;
-		mlmap?.panBy([0, (mapOnly ? -1 : 1) * Math.round(winHeight * 0.45) / 2], { duration: 300 });
-	}
+	let wasOnly = false;
 	$effect(() => {
-		const on = big && phone && mapOnly;
-		document.documentElement.classList.toggle('map-only', on);
-		return () => document.documentElement.classList.remove('map-only');
+		const only = mapOnly;
+		if (only === wasOnly) return;
+		wasOnly = only;
+		if (big && phone) untrack(() => mlmap)?.panBy([0, ((only ? -1 : 1) * Math.round(winHeight * 0.45)) / 2], { duration: 300 });
 	});
 	let drawing = $state<DrawSpec | null>(null);
 	let before: { basemap: Basemap } | null = null;
@@ -404,8 +404,8 @@
 			left: 0;
 		}
 		/* the map alone: its credits and scale at its foot */
-		:global(html.map-only) figure.big :global(:is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right)) {
-			bottom: 0;
+		:global(html.sheet-down) figure.big :global(:is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right)) {
+			bottom: 100px;
 		}
 	}
 	.map {

@@ -8,9 +8,10 @@
 	import { links } from '#lib/links.ts';
 	import { plural } from '#lib/format.ts';
 
-	/** The personal part of the summary: tastings (best scored, most visited, busiest evening) or the cellar
+	/** The personal part of the summary: tastings (best scored, or most opened with
+	 * few scores; most visited, busiest evening) or the cellar
 	 * (largest holdings, oldest vintages, storage) */
-	let { tastings, cellar }: { tastings?: TastingSummary['highlights']; cellar?: CellarSummary['highlights'] } = $props();
+	let { tastings, cellar, scored = false }: { tastings?: TastingSummary['highlights']; scored?: boolean; cellar?: CellarSummary['highlights'] } = $props();
 
 	const EVENING = 4; // wines named on the busiest evening's card, the others as bottle ends only
 	const name = (w: HighlightWine) => `${w.producer}${w.cuvee ? ` – ${w.cuvee}` : ''}`;
@@ -29,11 +30,22 @@
 <div class="highlights">
 	{#if tastings}
 		<section class="card">
-			<h2>Your best scored</h2>
-			{#if tastings.best.length}
+			{#if scored}
+				<h2>Your best scored</h2>
 				<ul>{#each tastings.best as w (w.wine_id)}{@render wine(w, links.tasting(w.id), String(w.rating))}{/each}</ul>
 			{:else}
-				<p class="muted">Score a tasting and it shows here.</p>
+				<h2>Most opened</h2>
+				<ul>
+					{#each tastings.opened as w (w.wine_id)}
+						<li>
+							<span class="end"><BottleEnd region={regionColor(w.region)} color={w.color} format={null} size={11} title="{regionLabel(w.region)} · {w.color ?? ''}" /></span>
+							<a class="name" href={links.wine(w.wine_id)}>{w.producer} – {w.cuvee || w.appellation || ''}{#if w.vintages > 1}{' '}<span class="muted">{w.vintages} vintages</span>{/if}</a>
+							<span class="side num">{w.count}×</span>
+						</li>
+					{:else}
+						<li class="muted">No wine opened twice yet.</li>
+					{/each}
+				</ul>
 			{/if}
 		</section>
 		<section class="card">

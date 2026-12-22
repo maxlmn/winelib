@@ -33,6 +33,9 @@ its producer, appellation, vineyard, grapes and vintage, and back.
 
 ## On your phone
 
+On the pages with a map, drag the handle above the page down to see the whole map, or up for the whole list; a tap
+does the same, and another brings you back to where you were.
+
 WineLib installs like an app, with its own icon, full screen: open it in the phone's browser, then **Share › Add to
 Home Screen** (iPhone, Safari) or **Install app** (Android, Chrome; on a computer, the install button in the address
 bar). The app keeps its own files on the phone, so it opens at once; your data stays on your server, so the phone

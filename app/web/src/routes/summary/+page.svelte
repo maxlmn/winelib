@@ -20,6 +20,9 @@
 	const tab = $derived(page.url.searchParams.get('tab') === 'cellar' ? 'cellar' : 'tastings');
 	const t = $derived(data.tastings);
 	const c = $derived(data.cellar);
+	// your scores say something once there are enough of them
+	const SCORED = 20;
+	const scored = $derived(t.rated >= SCORED);
 	const gain = $derived(pct(c.value, c.market));
 
 	function setTab(id: string) {
@@ -49,7 +52,8 @@
 	<div class="kpis">
 		<Kpi label="Tasting notes" value={t.total} />
 		<Kpi label="Unique wines" value={t.wines} />
-		{#if t.avg_rating !== null}
+		<Kpi label="New producers in {t.new_producers.year}" value={t.new_producers.count} help="Tasted for the first time this year" />
+		{#if scored && t.avg_rating !== null}
 			<Kpi label="Your average score" value={t.avg_rating} help="Over the tastings you scored">
 				{#snippet sub()}{plural(t.rated, 'tasting')} scored{/snippet}
 			</Kpi>
@@ -62,7 +66,7 @@
 		<Kpi label="Total stars experience" value={t.michelin.total_stars} help="Stars summed over every visit day, with or without wine" />
 	</div>
 	{#if t.total}
-		<Highlights tastings={t.highlights} />
+		<Highlights tastings={t.highlights} {scored} />
 		<Breakdown data={t} unit="tastings" />
 	{:else}
 		<p class="card empty muted">No tasting notes yet.</p>

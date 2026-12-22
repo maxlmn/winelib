@@ -8,6 +8,7 @@
 	import AskDialog from '#lib/components/AskDialog.svelte';
 	import Lightbox from '#lib/components/Lightbox.svelte';
 	import LabelTip from '#lib/components/LabelTip.svelte';
+	import SheetHandle from '#lib/components/SheetHandle.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import { warmJournal } from '#lib/api/tastings.ts';
 	import { onMount } from 'svelte';
@@ -103,6 +104,7 @@
 		</div>
 	</nav>
 	<main id="main" tabindex="-1">
+		<SheetHandle />
 		{#if DEMO}
 			<p class="demo">
 				The demo: a sample cellar, read-only (nothing you change is kept).
