@@ -19,7 +19,7 @@
 
 	// The latest evening (the home map opens on its wines' vineyards). A wine of it pointed at (hovered a moment, or
 	// tapped) takes its place on the map, as does the bottle suggested
-	const evening = $derived(occasions(data.journal, data.journal.tastings, []).find((o) => o.wines.length) ?? null);
+	const evening = $derived(occasions(data.latest, data.latest.tastings, []).find((o) => o.wines.length) ?? null);
 	const lastWine = $derived(evening?.wines.at(-1) ?? null);
 	// ...as does a bottle of what to open or of the recent purchases: the one shown marked in its list
 	type Pointed = { kind: 'tasting' | 'bottle'; id: number; wine_id: number; region: string | null };
@@ -91,7 +91,7 @@
 	);
 	const shownBottle = $derived(shownWine?.kind === 'bottle' ? shownWine.id : null);
 	// A wine at random: any you hold or have tasted, each once however many bottles or notes
-	const wineIds = $derived([...new Set([...data.cellar.bottles, ...data.journal.tastings].map((x) => x.wine_id))]);
+	const wineIds = $derived([...new Set([...data.cellar.bottles.map((b) => b.wine_id), ...data.latest.wine_ids])]);
 	const randomWine = () => goto(links.wine(wineIds[Math.floor(Math.random() * wineIds.length)]));
 
 	const greeting = (() => {
@@ -130,8 +130,8 @@
 
 <!-- A new installation: what to do first, while the cellar and the journal are empty or the maps have no outlines
      (not in the demo) -->
-{#if !DEMO && ((!data.cellar.bottles.length && !data.journal.tastings.length) || !integrations.outlines)}
-	<GettingStarted bottles={data.cellar.bottles.length} tastings={data.journal.tastings.length} />
+{#if !DEMO && ((!data.cellar.bottles.length && !data.latest.wine_ids.length) || !integrations.outlines)}
+	<GettingStarted bottles={data.cellar.bottles.length} tastings={data.latest.wine_ids.length} />
 {/if}
 
 <!-- The map is the page: the whole window behind a slim column, on the latest evening's vineyards (or the wine

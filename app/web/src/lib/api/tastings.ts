@@ -161,9 +161,11 @@ export async function fetchJournal(fetch: Fetch): Promise<Journal> {
 	return kept.journal;
 }
 
-/** Fetches the journal ahead of a visit to the tasting notes (the app calls it once idle) */
-export const warmJournal = () => {
-	if (!kept) download(globalThis.fetch).catch(() => {});
+/** The last day you tasted, as the journal has it, and the ids of every wine tasted: what the home page needs of it */
+export const fetchLatest = async (fetch: Fetch): Promise<Journal & { wine_ids: number[] }> => {
+	const r = await fetch('/api/tastings/latest');
+	if (!r.ok) throw new Error(`Tastings: ${r.status}`);
+	return r.json();
 };
 
 /** After a save: the next tasting page waits for the fresh journal */

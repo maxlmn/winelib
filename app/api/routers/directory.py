@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 import grape_family
 from display import iso
+from fastjson import fast_json
 import grapes as grape_profiles
 from db import Bottle, ListItem, Place, Producer, Region, RestaurantVisit, TastingNote, Varietal, Wine, WineGrape, WineList, get_session
 
@@ -52,13 +53,13 @@ def producers(session: Session = Depends(get_session)):
                           Producer.winemaker, Producer.notes)
             .outerjoin(Region, Producer.region_id == Region.id)
             .order_by(Region.name, Producer.subregion, Producer.village, Producer.name).all())
-    return [
+    return fast_json([
         {"id": pid, "name": name, "region": region, "color": color, "subregion": subregion, "village": village,
          "winemaker": winemaker, "lists": [x["name"] for x in on_lists.get(pid, [])], "list_refs": on_lists.get(pid, []),
          "notes": notes, "tastings": tastings.get(pid, 0), "bottles": int(bottles.get(pid) or 0),
          "wines": wines.get(pid, 0)}
         for pid, name, region, color, subregion, village, winemaker, notes in rows
-    ]
+    ])
 
 
 def coord(x):
@@ -85,4 +86,4 @@ def places(session: Session = Depends(get_session)):
         })
     # Most recently visited first, never-visited last
     out.sort(key=lambda p: p["last_visit"] or "", reverse=True)
-    return out
+    return fast_json(out)

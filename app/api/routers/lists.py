@@ -3,14 +3,15 @@ tasted (that vintage, any vintage of the cuvée, any wine of the producer) and w
 the tastings and the cellar, never stored. Also which lists a wine or a producer is on (its pages)."""
 from collections import defaultdict
 from datetime import date
+from types import SimpleNamespace as Plain
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased, joinedload
 
 import list_query
-from db import Bottle, ListItem, Producer, TastingNote, Wine, WineList, get_session
+from db import Appellation, Bottle, ListItem, Producer, Region, TastingNote, Wine, WineList, get_session
 from list_query import Criteria
 from display import iso, vintage_label
 
@@ -58,16 +59,16 @@ class Facts:
         for w in wines:
             self.by_family[family(w)].append(w.id)
             self.by_producer[w.producer_id].append(w.id)
-        wids = list(self.wine)
+        theirs = select(Wine.id).where(Wine.producer_id.in_(ids))
         self.tasted = {}
         self.owned = defaultdict(int)
-        if wids:
+        if self.wine:
             for wid, n, last, best in (session.query(Bottle.wine_id, func.count(TastingNote.id), func.max(TastingNote.date),
                                                      func.max(TastingNote.rating))
                                        .join(TastingNote, TastingNote.bottle_id == Bottle.id)
-                                       .filter(Bottle.wine_id.in_(wids)).group_by(Bottle.wine_id)):
+                                       .filter(Bottle.wine_id.in_(theirs)).group_by(Bottle.wine_id)):
                 self.tasted[wid] = (n, last, best)
-            for wid, qty in (session.query(Bottle.wine_id, func.sum(Bottle.qty)).filter(Bottle.wine_id.in_(wids), Bottle.qty > 0)
+            for wid, qty in (session.query(Bottle.wine_id, func.sum(Bottle.qty)).filter(Bottle.wine_id.in_(theirs), Bottle.qty > 0)
                              .group_by(Bottle.wine_id)):
                 self.owned[wid] = int(qty or 0)
 
@@ -137,9 +138,10 @@ def items_of(session, lst):
     return cache[lst.id]
 
 
-def summary(lst, facts, items=None):
+def summary(lst, facts, items=None, statuses=None):
+    """`statuses`: the entries' own (facts.status), when they're already worked out."""
     items = lst.items if items is None else items
-    statuses = [facts.status(i) for i in items]
+    statuses = [facts.status(i) for i in items] if statuses is None else statuses
     tasted = sum(s["tasted"] for s in statuses)
     criteria = list_query.load(lst.criteria)
     return {"id": lst.id, "name": lst.name, "description": lst.description, "source": lst.source, "url": lst.url,
@@ -149,6 +151,31 @@ def summary(lst, facts, items=None):
             # a live list: its criteria, and in words
             "criteria": criteria.model_dump() if criteria else None,
             "live": list_query.describe(criteria) if criteria else None}
+
+
+def _every_list(session):
+    """[(list, its entries)] for every list, for their progress and dots. The entries are read as plain rows with what
+    those need, in the shape of ListItems: a thousand of them as records was most of the page's wait."""
+    own, makers = aliased(Region), aliased(Region)  # the wine's region, its producer's
+    rows = (session.query(ListItem.id, ListItem.list_id, ListItem.kind, ListItem.note, ListItem.position, ListItem.wine_id,
+                          ListItem.producer_id, Wine.producer_id.label("wine_producer_id"), Wine.cuvee, Wine.vintage,
+                          Wine.disgorgement_date, Wine.type, Wine.appellation_id, Wine.varietal_id,
+                          Appellation.name.label("appellation"), Producer.name.label("producer"),
+                          own.name.label("region"), makers.name.label("producer_region"))
+            .outerjoin(Wine, ListItem.wine_id == Wine.id).outerjoin(Producer, ListItem.producer_id == Producer.id)
+            .outerjoin(Appellation, Wine.appellation_id == Appellation.id).outerjoin(own, Wine.region_id == own.id)
+            .outerjoin(makers, Producer.region_id == makers.id).order_by(ListItem.position, ListItem.id))
+    named = lambda name: Plain(name=name) if name is not None else None  # noqa: E731
+    entries = defaultdict(list)
+    for r in rows:
+        wine = Plain(id=r.wine_id, producer_id=r.wine_producer_id, cuvee=r.cuvee, vintage=r.vintage, type=r.type,
+                     disgorgement_date=r.disgorgement_date, appellation_id=r.appellation_id, varietal_id=r.varietal_id,
+                     appellation=named(r.appellation), region_obj=named(r.region)) if r.wine_id else None
+        producer = Plain(id=r.producer_id, name=r.producer, region_obj=named(r.producer_region)) if r.producer_id else None
+        entries[r.list_id].append(Plain(id=r.id, kind=r.kind, note=r.note, position=r.position, wine_id=r.wine_id,
+                                        producer_id=r.producer_id, wine=wine, producer=producer))
+    found = session.query(WineList).order_by(WineList.name).all()
+    return [(lst, items_of(session, lst) if lst.criteria else entries[lst.id]) for lst in found]
 
 
 def _lists(session, *filters):
@@ -173,15 +200,15 @@ def _facts_for(session, lists):
 @router.get("/api/lists")
 def lists(session: Session = Depends(get_session)):
     """Every list with its progress, and each entry's tick for the row of bottle ends."""
-    found = _lists(session)
-    facts = _facts_for(session, found)
+    found = _every_list(session)
+    facts = Facts(session, {i.producer_id for _, items in found for i in items})
     out = []
-    for lst in found:
-        items = items_of(session, lst)
-        row = summary(lst, facts, items)
+    for lst, items in found:
+        statuses = [facts.status(i) for i in items]
+        row = summary(lst, facts, items, statuses)
         row["dots"] = []
-        for i in items:
-            st, region = facts.status(i), _region(i)
+        for i, st in zip(items, statuses):
+            region = _region(i)
             row["dots"].append({"tasted": st["tasted"], "owned": bool(st["owned"]), "region": region.name if region else None,
                                 "color": i.wine.type if i.wine and i.kind != "producer" else None, "note": i.note,
                                 "label": _label(i)})
@@ -193,11 +220,11 @@ def lists(session: Session = Depends(get_session)):
 def in_cellar(session: Session = Depends(get_session)):
     """The lists naming the wines in the cellar: per wine owned, each list naming it (that vintage, its cuvée, or its
     producer), "waiting" when its entry isn't ticked yet: "What should I open?" suggests those first."""
-    found = _lists(session)
-    facts = _facts_for(session, found)
+    found = [(lst, items) for lst, items in _every_list(session) if not lst.criteria]
+    facts = Facts(session, {i.producer_id for _, items in found for i in items})
     out = defaultdict(dict)
-    for lst in found:
-        for i in lst.items:
+    for lst, items in found:
+        for i in items:
             waiting = not facts.status(i)["tasted"]
             for wid in facts.wines_of(i):
                 if not facts.owned.get(wid):

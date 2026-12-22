@@ -79,6 +79,16 @@ def test_journal_places_and_visits(client):
     assert data["photos"] == {}
 
 
+def test_the_latest_day(client):
+    """The home page's: the journal's last day, the same rows, and the ids of every wine tasted"""
+    whole, last = client.get("/api/tastings").json(), client.get("/api/tastings/latest").json()
+    day = max(t["date"] for t in whole["tastings"] if t["date"])
+    assert last["tastings"] == [t for t in whole["tastings"] if t["date"] == day]
+    assert last["visits"] == [v for v in whole["visits"] if v["date"] == day]
+    assert {str(t["place_id"]) for t in last["tastings"] if t["place_id"]} <= set(last["places"])
+    assert last["wine_ids"] == sorted({t["wine_id"] for t in whole["tastings"]})
+
+
 def test_detail(client):
     rows = client.get("/api/tastings").json()["tastings"]
     t = by_id(rows, date="2024-03-01", seq=2)

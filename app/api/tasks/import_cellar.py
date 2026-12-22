@@ -269,61 +269,106 @@ def held(b):
     return (b.qty or 0) + len(b.tastings) + sum(e.qty or 0 for e in b.events)
 
 
-def plan(session, rows, mapping, order=None):
-    """[{"line", "row", "outcome", "actions", ...}] per row: outcome "add" (a wine to create or find, bottles and a
-    tasting to add) or why it's left out. `order`: how to read dates like 3/4/2024 ("dmy", "mdy"; date_order)."""
-    look = Lookup(session)
-    column = lambda f: [r.get(mapping[f], "") for r in rows] if mapping.get(f) else []  # noqa: E731
-    commas = {f: decimal_comma(column(f)) for f in ("quantity", "price", "rating")}
-    ratings = [rating_of(v, commas["rating"]) for v in column("rating")]
-    top = max([x for x in ratings if x is not None] or [0])
-    scale = 20 if 0 < top <= 5 else 5 if 5 < top <= 20 else 1  # stars, /20, /100
-    wines = {}  # producer id -> its wines
-    new_producers, new_wines = {}, {}  # name key -> line; wine key -> line
-    left = {}  # bottle group (wine, location, size, purchase date, price) -> your bottles not yet matched to a row
-    seen_tastings = set()
-    us = date_order(rows, mapping, order)[0] == "mdy"
-    out = []
-    for n, raw in enumerate(rows, start=2):
-        n = getattr(raw, "line", n)  # the spreadsheet's row (blank ones counted)
-        row = {f: (raw.get(mapping[f]) or "").strip() if mapping.get(f) else "" for f in FIELDS}
-        for f in EMPTY_WORDS_IN:  # CellarTracker writes "Unknown" where it has nothing
-            if norm(row[f]) in ("unknown", "n a"):
-                row[f] = ""
-        if not row["cuvee"] and mapping.get("cuvee") and norm(mapping["cuvee"]) == "designation":
-            # CellarTracker: no designation, but a vineyard ("Monte Bello"): the wine's name
-            row["cuvee"] = next(((raw.get(h) or "").strip() for h in raw if norm(h) == "vineyard"
-                                 and norm(raw.get(h) or "") not in ("unknown", "n a")), "")
+def known(text):
+    """Whether a cell says something: CellarTracker writes "Unknown" where it has nothing."""
+    return norm(text) not in ("unknown", "n a")
+
+
+class Planner:
+    """Works out what each row of a spreadsheet adds (plan). It keeps what the rows above it add and match, so that a
+    wine on two rows is created once and a bottle of yours is matched once."""
+
+    def __init__(self, session, rows, mapping, order=None):
+        self.session, self.rows, self.mapping = session, rows, mapping
+        self.look = Lookup(session)
+        self.commas = {f: decimal_comma(self.column(f)) for f in ("quantity", "price", "rating")}
+        ratings = [rating_of(v, self.commas["rating"]) for v in self.column("rating")]
+        top = max([x for x in ratings if x is not None] or [0])
+        self.scale = 20 if 0 < top <= 5 else 5 if 5 < top <= 20 else 1  # stars, /20, /100
+        self.us = date_order(rows, mapping, order)[0] == "mdy"
+        self.wines = {}  # producer id -> its wines
+        self.new_producers, self.new_wines = {}, {}  # name key -> line; wine key -> line
+        self.left = {}  # bottle group (wine, location, size, purchase date, price) -> your bottles not yet matched to a row
+        self.seen_tastings = set()
+
+    def column(self, field):
+        return [r.get(self.mapping[field], "") for r in self.rows] if self.mapping.get(field) else []
+
+    def mapped_to(self, field, header):
+        """Whether a field is read from the column of that name (CellarTracker's "Designation", "Wine")."""
+        return bool(self.mapping.get(field)) and norm(self.mapping[field]) == header
+
+    def row(self, n, raw):
+        """A row's plan: its outcome, what it adds, what to check."""
+        row = self.read(raw)
         item = {"line": n, "row": row, "actions": [], "doubts": []}
-        out.append(item)
+        item["outcome"] = self.identify(item, row)
+        if item["outcome"]:  # why it's left out
+            return item
+        self.describe(item, row)
+        self.find_wine(item)
+        self.add_bottles(item, row)
+        self.add_tasting(item, row)
+        # Nothing of its own to add: your wine, or the new wine a row above adds
+        yours = item["wine"] is not None or self.new_wines[item["wine_key"]] != n
+        item["outcome"] = "already there" if yours and not item.get("bottle") and not item.get("tasting") else "add"
+        return item
+
+    def read(self, raw):
+        """The row's cells by field."""
+        row = {f: (raw.get(self.mapping[f]) or "").strip() if self.mapping.get(f) else "" for f in FIELDS}
+        for f in EMPTY_WORDS_IN:
+            if not known(row[f]):
+                row[f] = ""
+        if not row["cuvee"] and self.mapped_to("cuvee", "designation"):
+            # CellarTracker: no designation, but a vineyard ("Monte Bello"): the wine's name
+            row["cuvee"] = next(((raw.get(h) or "").strip() for h in raw if norm(h) == "vineyard" and known(raw.get(h) or "")), "")
+        return row
+
+    def identify(self, item, row):
+        """The producer and the vintage; returns why the row is left out when they can't be told, or None."""
         if not row["producer"]:
-            item["outcome"] = "no producer"
-            continue
+            return "no producer"
         vintage = vintage_of(row["vintage"]) if row["vintage"] else "NV"
         if vintage is None:
-            item["outcome"] = f"vintage not understood: {row['vintage']}"
-            continue
-        producer, several = look.producers.named(row["producer"])
+            return f"vintage not understood: {row['vintage']}"
+        producer, several = self.look.producers.named(row["producer"])
         if several:
-            item["outcome"] = "producer ambiguous"
             item["fits"] = several
-            continue
-        if producer is not None and look.producers.how.endswith("distinctive words"):
+            return "producer ambiguous"
+        if producer is not None and self.look.producers.how.endswith("distinctive words"):
             item["doubts"].append(f"producer taken for {producer.name} (by its distinctive words)")
-        region = look.region(row["region"], row["country"])
-        appellation = look.appellation(row["appellation"], region) or (
-            look.appellation(row["region"], region) if not row["appellation"] else None)
-        if row["appellation"] and appellation is None and norm(row["appellation"]) not in ("unknown", "n a"):
+        item.update(producer=producer, producer_name=producer.name if producer else " ".join(row["producer"].split()),
+                    vintage=vintage)
+        return None
+
+    def describe(self, item, row):
+        """The wine's appellation, region, grapes, colour and cuvée; the producer and grapes to create."""
+        region = self.look.region(row["region"], row["country"])
+        appellation = self.look.appellation(row["appellation"], region) or (
+            self.look.appellation(row["region"], region) if not row["appellation"] else None)
+        if row["appellation"] and appellation is None and known(row["appellation"]):
             item["unknown_appellation"] = row["appellation"]
         region = (appellation.region_obj if appellation is not None and appellation.region_id else None) or region
         blend, named = grapes_of(row["grape"])
-        grapes = [(look.grapes.get(norm(name)), name, share) for name, share in named]  # (Varietal or None, ...)
+        grapes = [(self.look.grapes.get(norm(name)), name, share) for name, share in named]  # (Varietal or None, ...)
         colour = colour_of(row["colour"], row["category"])
-        cuvee = row["cuvee"]
-        if colour == "Bubbles" and is_rose(cuvee):  # "Brut Rosé": a sparkling rosé
+        if colour == "Bubbles" and is_rose(row["cuvee"]):  # "Brut Rosé": a sparkling rosé
             colour = "Bubbles Rose"
-        appellation_name = appellation.name if appellation else row["appellation"]
-        if mapping.get("cuvee") and norm(mapping["cuvee"]) == "wine":  # CellarTracker's whole name: the rest
+        item.update(appellation=appellation, region=region, grapes=grapes, blend=blend, colour=colour,
+                    cuvee=self.cuvee_of(row, appellation.name if appellation else row["appellation"]))
+        if item["producer"] is None:
+            key = norm(row["producer"])
+            item["actions"].append("new producer" if key not in self.new_producers else "new producer (above)")
+            self.new_producers.setdefault(key, item["line"])
+        for v, name, _ in grapes:
+            if v is None:
+                item["actions"].append(f"new grape {name}")
+
+    def cuvee_of(self, row, appellation_name):
+        """The cuvée's name, without the producer's and the appellation's."""
+        cuvee = row["cuvee"]
+        if self.mapped_to("cuvee", "wine"):  # CellarTracker's whole name: the rest
             words = cuvee.split()
             for part in (row["producer"], appellation_name):
                 # its first words, compared as a whole ("Côte-Rôtie" is two words once normalised)
@@ -331,91 +376,99 @@ def plan(session, rows, mapping, order=None):
                 words = words[cut:]
             cuvee = " ".join(words)
         if appellation_name and norm(cuvee) == norm(appellation_name):  # "Jamet, Côte-Rôtie": the plain wine
-            cuvee = ""
-        item.update(producer=producer, producer_name=producer.name if producer else " ".join(row["producer"].split()),
-                    vintage=vintage, appellation=appellation, region=region, grapes=grapes, blend=blend,
-                    colour=colour, cuvee=cuvee)
-        if producer is None:
-            key = norm(row["producer"])
-            item["actions"].append("new producer" if key not in new_producers else "new producer (above)")
-            new_producers.setdefault(key, n)
-        for v, name, _ in grapes:
-            if v is None:
-                item["actions"].append(f"new grape {name}")
-        # The wine: the producer's of that vintage with the same cuvée, colour and appellation when given
-        key = cuvee_key(cuvee, None)
-        wine = None
-        if producer is not None:
-            if producer.id not in wines:
-                wines[producer.id] = session.query(Wine).filter(Wine.producer_id == producer.id).all()
-            fits = [w for w in wines[producer.id]
-                    if (w.vintage or "NV") == vintage and same_wine(cuvee_key(w.cuvee, None), key)
-                    and (colour is None or w.type == colour)
-                    and (appellation is None or w.appellation_id == appellation.id)]
-            # The same cuvée (its words, generic ones aside) is sure; only a close one ("Reserve" more) is to check
-            fits = [w for w in fits if cuvee_key(w.cuvee, None) == key] or fits
-            if len(fits) > 1:
-                fits = [w for w in fits if norm(w.cuvee or "") == norm(cuvee)] or fits
-            if len(fits) > 1:
-                item["doubts"].append(f"{len(fits)} of your wines fit: the first is used")
-            wine = fits[0] if fits else None
-            if wine is not None and cuvee_key(wine.cuvee, None) != key:
-                item["doubts"].append(f"close to your {wine.cuvee or '(plain)'} {wine.vintage or 'NV'}, not the same "
-                                      "name: check it's that wine")
-        item["wine"] = wine
-        wkey = (norm(item["producer_name"]), vintage, key, colour, appellation and appellation.id)
-        item["wine_key"] = wkey
+            return ""
+        return cuvee
+
+    def find_wine(self, item):
+        """The producer's wine of that vintage with the same cuvée, colour and appellation when given, or a new one."""
+        key, appellation = cuvee_key(item["cuvee"], None), item["appellation"]
+        wine = item["wine"] = self.your_wine(item, key) if item["producer"] is not None else None
+        wkey = item["wine_key"] = (norm(item["producer_name"]), item["vintage"], key, item["colour"],
+                                   appellation and appellation.id)
         if wine is None:
-            item["actions"].append(NEW_WINE if wkey not in new_wines else "new wine (above)")
-            new_wines.setdefault(wkey, n)
-        # Its bottles
-        qty = number(row["quantity"], commas["quantity"])
+            item["actions"].append(NEW_WINE if wkey not in self.new_wines else "new wine (above)")
+            self.new_wines.setdefault(wkey, item["line"])
+
+    def your_wine(self, item, key):
+        producer, appellation, colour, vintage = item["producer"], item["appellation"], item["colour"], item["vintage"]
+        if producer.id not in self.wines:
+            self.wines[producer.id] = self.session.query(Wine).filter(Wine.producer_id == producer.id).all()
+        fits = [w for w in self.wines[producer.id]
+                if (w.vintage or "NV") == vintage and same_wine(cuvee_key(w.cuvee, None), key)
+                and (colour is None or w.type == colour)
+                and (appellation is None or w.appellation_id == appellation.id)]
+        # The same cuvée (its words, generic ones aside) is sure; only a close one ("Reserve" more) is to check
+        fits = [w for w in fits if cuvee_key(w.cuvee, None) == key] or fits
+        if len(fits) > 1:
+            fits = [w for w in fits if norm(w.cuvee or "") == norm(item["cuvee"])] or fits
+        if len(fits) > 1:
+            item["doubts"].append(f"{len(fits)} of your wines fit: the first is used")
+        wine = fits[0] if fits else None
+        if wine is not None and cuvee_key(wine.cuvee, None) != key:
+            item["doubts"].append(f"close to your {wine.cuvee or '(plain)'} {wine.vintage or 'NV'}, not the same "
+                                  "name: check it's that wine")
+        return wine
+
+    def add_bottles(self, item, row):
+        qty = number(row["quantity"], self.commas["quantity"])
         location = " ".join(x for x in (row["location"], row["bin"]) if x)
-        if (qty or location) and (qty is None or qty > 0):
-            qty = int(qty) if qty else 1
-            price, purchased = number(row["price"], commas["price"]), day(row["purchase_date"], us)
-            size = size_of(row["size"])
-            # Identical rows add up: each takes its bottles from your lines of that group, then adds the rest
-            group = (wkey, location or None, size, purchased, price)
-            if group not in left:
-                left[group] = sum(held(b) for b in wine.inventory
-                                  if b.location == (location or None) and (b.bottle_size or "75cl") == size
-                                  and b.purchase_date == purchased
-                                  and (b.price == price if b.price is None or price is None
-                                       else abs(b.price - price) < 0.005)) if wine is not None else 0
-            have = min(left[group], qty)
-            left[group] -= have
-            if have == qty:
-                item["actions"].append("bottles already there")
-            else:
-                qty -= have
-                item["bottle"] = {"qty": qty, "location": location or None, "bottle_size": size,
-                                  "price": price, "currency": (row["currency"] or "").upper() or None,
-                                  "purchase_date": purchased, "vendor": row["vendor"] or None}
-                item["actions"].append(f"{qty} bottle{'s' if qty > 1 else ''}" + (f" at {location}" if location else "")
-                                       + (f" ({have} already there)" if have else ""))
-        # Its tasting
-        rating = rating_of(row["rating"], commas["rating"])
-        tasted = day(row["tasting_date"], us)
-        if tasted or rating or row["note"]:
-            rating = round(rating * scale) if rating else None
-            note = " ".join(row["note"].split())
-            tkey = (wkey, tasted, rating, note)
-            have = wine is not None and any(t.date == tasted and t.rating == rating
-                                            and " ".join((t.notes or "").split()) == note
-                                            for b in wine.inventory for t in b.tastings)
-            if have or tkey in seen_tastings:
-                item["actions"].append("tasting already there")
-            else:
-                seen_tastings.add(tkey)
-                item["tasting"] = {"date": tasted, "rating": rating, "notes": row["note"] or None}
-                item["actions"].append("tasting" + (f" {tasted:%d %b %Y}" if tasted else "") + (f" ({rating})" if rating else ""))
-        # Nothing of its own to add: your wine, or the new wine a row above adds
-        if (wine is not None or new_wines[wkey] != n) and not item.get("bottle") and not item.get("tasting"):
-            item["outcome"] = "already there"
-            continue
-        item["outcome"] = "add"
-    return out
+        if not (qty or location) or (qty is not None and qty <= 0):
+            return
+        qty = int(qty) if qty else 1
+        price, purchased = number(row["price"], self.commas["price"]), day(row["purchase_date"], self.us)
+        size = size_of(row["size"])
+        # Identical rows add up: each takes its bottles from your lines of that group, then adds the rest
+        group = (item["wine_key"], location or None, size, purchased, price)
+        if group not in self.left:
+            self.left[group] = bottles_like(item["wine"], *group[1:])
+        have = min(self.left[group], qty)
+        self.left[group] -= have
+        if have == qty:
+            item["actions"].append("bottles already there")
+            return
+        qty -= have
+        item["bottle"] = {"qty": qty, "location": location or None, "bottle_size": size,
+                          "price": price, "currency": (row["currency"] or "").upper() or None,
+                          "purchase_date": purchased, "vendor": row["vendor"] or None}
+        item["actions"].append(f"{qty} bottle{'s' if qty > 1 else ''}" + (f" at {location}" if location else "")
+                               + (f" ({have} already there)" if have else ""))
+
+    def add_tasting(self, item, row):
+        rating = rating_of(row["rating"], self.commas["rating"])
+        tasted = day(row["tasting_date"], self.us)
+        if not (tasted or rating or row["note"]):
+            return
+        rating = round(rating * self.scale) if rating else None
+        note = " ".join(row["note"].split())
+        key = (item["wine_key"], tasted, rating, note)
+        if has_tasting(item["wine"], tasted, rating, note) or key in self.seen_tastings:
+            item["actions"].append("tasting already there")
+            return
+        self.seen_tastings.add(key)
+        item["tasting"] = {"date": tasted, "rating": rating, "notes": row["note"] or None}
+        item["actions"].append("tasting" + (f" {tasted:%d %b %Y}" if tasted else "") + (f" ({rating})" if rating else ""))
+
+
+def bottles_like(wine, location, size, purchased, price):
+    """How many bottles you've had of a wine at that place, size, purchase date and price."""
+    if wine is None:
+        return 0
+    return sum(held(b) for b in wine.inventory
+               if b.location == location and (b.bottle_size or "75cl") == size and b.purchase_date == purchased
+               and (b.price == price if b.price is None or price is None else abs(b.price - price) < 0.005))
+
+
+def has_tasting(wine, tasted, rating, note):
+    return wine is not None and any(t.date == tasted and t.rating == rating and " ".join((t.notes or "").split()) == note
+                                    for b in wine.inventory for t in b.tastings)
+
+
+def plan(session, rows, mapping, order=None):
+    """[{"line", "row", "outcome", "actions", ...}] per row: outcome "add" (a wine to create or find, bottles and a
+    tasting to add) or why it's left out. `order`: how to read dates like 3/4/2024 ("dmy", "mdy"; date_order)."""
+    planner = Planner(session, rows, mapping, order)
+    # the line: the spreadsheet's row (blank ones counted)
+    return [planner.row(getattr(raw, "line", n), raw) for n, raw in enumerate(rows, start=2)]
 
 
 def apply(session, items, main_currency="EUR", consumed="Consumed", ad_hoc="Ad-Hoc"):

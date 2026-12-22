@@ -1,16 +1,16 @@
 """Tasting notes: the journal (every tasting with its wine and place, restaurant visits, photos) and one note's details."""
-import json
 import os
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse, Response
-from sqlalchemy import text
+from fastapi.responses import FileResponse
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session, joinedload
 
 from cellar import grapes_by_wine, to_base
 from display import iso, vineyard_label, vintage_label
 from db import Bottle, Place, RestaurantVisit, TastingNote, Wine, get_session, same_cuvee
+from fastjson import fast_json
 import photos
 import scores
 from photos import photo_index, photo_url
@@ -18,7 +18,7 @@ from photos import photo_index, photo_url
 
 router = APIRouter()
 
-TASTINGS_SQL = text("""
+TASTINGS_SQL = """
     SELECT t.id, t.date, t.sequence AS seq, t.glasses, t.rating, t.notes, t.place_id,
            COALESCE(pl.name, t.location) AS location,
            b.id AS bottle_id, b.bottle_size AS format,
@@ -34,8 +34,11 @@ TASTINGS_SQL = text("""
     LEFT JOIN varietals v ON w.varietal_id = v.id
     LEFT JOIN places pl ON t.place_id = pl.id
     LEFT JOIN critic_scores pc ON pc.wine_id = w.id AND LOWER(pc.critic) = LOWER(:critic)
+    {where}
     ORDER BY t.date DESC, t.sequence
-""")
+"""
+EVERY_TASTING = text(TASTINGS_SQL.format(where=""))
+TASTINGS_OF_A_DAY = text(TASTINGS_SQL.format(where="WHERE t.date = :day"))
 
 
 def place_dict(p: Place):
@@ -43,11 +46,12 @@ def place_dict(p: Place):
             "stars": p.michelin_stars or 0, "lat": p.lat, "lng": p.lng}
 
 
-@router.get("/api/tastings")
-def tastings(session: Session = Depends(get_session)):
-    """Every tasting (newest first) with its wine, plus restaurant visits and the places both refer to."""
+def _journal(session, day=None):
+    """The tastings (newest first) with their wine, plus restaurant visits and the places both refer to: every one, or
+    a day's."""
     rows = []
-    found = session.execute(TASTINGS_SQL, {"critic": scores.preferred()}).mappings().all()
+    sql, params = (EVERY_TASTING, {}) if day is None else (TASTINGS_OF_A_DAY, {"day": day})
+    found = session.execute(sql, {"critic": scores.preferred(), **params}).mappings().all()
     labels = scores.labels(session, [r["wine_id"] for r in found])
     import labels as wine_labels
     label_of = wine_labels.of_wines(session, [r["wine_id"] for r in found])
@@ -65,18 +69,33 @@ def tastings(session: Session = Depends(get_session)):
             # its wine's uploaded label ({url, from_vintage}), or None
             "label": label_of.get(r["wine_id"]),
         })
-    visits = session.query(RestaurantVisit).filter(RestaurantVisit.place_id.isnot(None)).order_by(RestaurantVisit.date.desc()).all()
+    visits = session.query(RestaurantVisit).filter(RestaurantVisit.place_id.isnot(None))
+    if day is not None:
+        visits = visits.filter(RestaurantVisit.date == day)
+    visits = visits.order_by(RestaurantVisit.date.desc()).all()
     place_ids = {r["place_id"] for r in rows if r["place_id"]} | {v.place_id for v in visits}
     places = session.query(Place).filter(Place.id.in_(place_ids)).all() if place_ids else []
-    body = {
+    return {
         "tastings": rows,
         "visits": [{"id": v.id, "date": iso(v.date), "place_id": v.place_id, "notes": (v.notes or "").strip()} for v in visits],
         "places": {p.id: place_dict(p) for p in places},
         "photos": {stem: photos.url_for(name) for stem, name in photo_index().items()},
     }
-    # Thousands of rows of plain values: written straight to JSON. FastAPI's generic encoder walks every value
-    # and was most of this page's wait (default=str: a Decimal or date a database may hand back)
-    return Response(json.dumps(body, ensure_ascii=False, separators=(",", ":"), default=str), media_type="application/json")
+
+
+@router.get("/api/tastings")
+def tastings(session: Session = Depends(get_session)):
+    return fast_json(_journal(session))
+
+
+@router.get("/api/tastings/latest")
+def latest(session: Session = Depends(get_session)):
+    """The last day you tasted, as the journal has it, and every wine tasted (their ids): the home page's, thousands
+    of tastings lighter."""
+    day = session.query(func.max(TastingNote.date)).scalar()
+    journal = _journal(session, day) if day else {"tastings": [], "visits": [], "places": {}, "photos": {}}
+    tasted = session.query(Bottle.wine_id).join(TastingNote, TastingNote.bottle_id == Bottle.id).distinct().order_by(Bottle.wine_id)
+    return fast_json({**journal, "wine_ids": [wid for wid, in tasted]})
 
 
 @router.get("/api/tastings/photos/{name}", include_in_schema=False)
