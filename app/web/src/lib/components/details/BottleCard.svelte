@@ -3,7 +3,7 @@
 	 * many and where, paid and worth, the shelf, taking some out, market prices and what happened to them; ✕ closes it */
 	import { appSettings, integrations } from '#lib/settings.svelte.ts';
 	import { messageOf, request } from '#lib/api/http.ts';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import ActionMenu from '#lib/components/ActionMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { fmtDate } from '#lib/components/details/wine.ts';
@@ -13,6 +13,7 @@
 	import BottleShelf from '#lib/components/details/BottleShelf.svelte';
 	import { formatName } from '#lib/wineList.ts';
 	import { amount, pct, money, today } from '#lib/format.ts';
+	import { loadOptions } from '#lib/api/forms.ts';
 	import type { BottleDetail, OutKind, WineDetail } from '#lib/api/details.ts';
 
 	interface Props {
@@ -87,6 +88,7 @@
 	let outError = $state('');
 	function startOut() {
 		outError = '';
+		move = null;
 		out = { kind: 'gifted', qty: 1, date: today(), note: '', price: null };
 	}
 	async function saveOut() {
@@ -107,6 +109,41 @@
 			await invalidateAll();
 		} catch (e) {
 			outError = messageOf(e);
+		}
+	}
+	// Some of a case put in another place: the rest stays here (POST /api/bottles/N/move)
+	let move = $state<{ qty: number; location: string } | null>(null);
+	let moving = $state(false);
+	let moveError = $state('');
+	let moved = $state<{ qty: number; location: string; id: number } | null>(null);
+	let locations = $state<string[]>([]);
+	function startMove() {
+		moveError = '';
+		moved = null;
+		out = null;
+		move = { qty: 1, location: '' };
+		// only suggestions: typed by hand if they can't be had
+		loadOptions(fetch).then((o) => (locations = o.locations), () => {});
+	}
+	async function saveMove() {
+		if (!move || moving) return;
+		moving = true;
+		moveError = '';
+		try {
+			const { qty } = move;
+			const location = move.location.trim();
+			const r = await request<{ id: number; left: number }>(`/api/bottles/${b.id}/move`, { method: 'POST', body: { qty, location } });
+			move = null;
+			// all of them joined the same purchase there: this line is gone, on to that one
+			if (!r.left && r.id !== b.id) await goto(links.wineBottle(wine.id, r.id), { replace: true, reset: false, refreshAll: true });
+			else {
+				moved = r.left ? { qty, location, id: r.id } : null;
+				await invalidateAll();
+			}
+		} catch (e) {
+			moveError = messageOf(e);
+		} finally {
+			moving = false;
 		}
 	}
 	// What happened to the bottles that left other than by being drunk (gifted, sold, broken...), newest first: the
@@ -154,6 +191,7 @@
 		<!-- as on the wine's header: the one to hand (Drink, while there's one left), the rest in the ⋯ menu -->
 		<div class="acts">
 			<ActionMenu>
+				{#if b.qty}<button class="menu-item" role="menuitem" onclick={startMove} disabled={!!move}><Icon name="pin" size={15} />{b.qty > 1 ? 'Move some to another place' : 'Move to another place'}</button>{/if}
 				{#if b.qty}<button class="menu-item" role="menuitem" onclick={startOut} disabled={!!out}><Icon name="bottle" size={15} />Take some out (gifted, sold…)</button>{/if}
 				<a class="menu-item" role="menuitem" href={links.editBottle(b.id)}><Icon name="edit" size={15} />Edit bottle</a>
 			</ActionMenu>
@@ -181,6 +219,34 @@
 	</div>
 	{#if priceMessage}<p class="msg small">{priceMessage}</p>{/if}
 	{#if b.shelf && b.qty && b.shelf.bins.length > 1}<div class="shelf"><BottleShelf shelf={b.shelf} /></div>{/if}<!-- a place on its own (Away): no shelf to show -->
+	{#if moved}
+		<p class="small" role="status">
+			{moved.qty} moved to <a href={links.wineBottle(wine.id, moved.id)} data-sveltekit-reset="false">{moved.location}</a>
+		</p>
+	{/if}
+	{#if move}
+		<form class="out" onsubmit={(e) => { e.preventDefault(); saveMove(); }}>
+			<div class="fields">
+				{#if b.qty > 1}
+					<label><span class="label">How many</span><input type="number" min="1" max={b.qty} required bind:value={move.qty} /></label>
+				{/if}
+				<label class="note"><span class="label">To</span><input list="move-locations" required bind:value={move.location} placeholder="Bin or place, e.g. H3" /></label>
+				<datalist id="move-locations">
+					{#each locations.filter((l) => l !== b.location) as l (l)}<option value={l}></option>{/each}
+				</datalist>
+			</div>
+			{#if b.qty > 1}
+				<p class="small muted">
+					{b.qty - (move.qty || 0) > 0 ? `${b.qty - (move.qty || 0)} stay${b.qty - (move.qty || 0) === 1 ? 's' : ''} in ${b.location ?? 'the cellar'}` : 'All of them move'}
+				</p>
+			{/if}
+			<div class="buttons">
+				<button class="btn primary" disabled={moving}>{moving ? 'Moving…' : `Move ${move.qty > 1 ? `${move.qty} bottles` : b.qty > 1 ? '1 bottle' : 'it'}`}</button>
+				<button type="button" class="btn" onclick={() => (move = null)}>Cancel</button>
+				{#if moveError}<span class="msg" role="alert">{moveError}</span>{/if}
+			</div>
+		</form>
+	{/if}
 	{#if out}
 		<form class="out" onsubmit={(e) => { e.preventDefault(); saveOut(); }}>
 			<div class="seg" role="group" aria-label="What happened">

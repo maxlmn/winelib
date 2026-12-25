@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A case can be split over two places: on a bottle's card, ⋯ › Move some to another place. The bottles moved keep their
+  purchase and market price; moved back, they join the rest again.
 - The walk-through on the website and in the README starts on the map: the world's wine regions, Burgundy, a vineyard, its
   wine, the cellar, then a year in wine.
 
