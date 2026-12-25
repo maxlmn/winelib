@@ -725,6 +725,47 @@ def set_drink_window(wine_id: int, data: DrinkWindowIn, session: Session = Depen
     return {"wine_id": w.id, "drink_window": [w.drink_window_start, w.drink_window_end]}
 
 
+# A case split over two places: some of a line's bottles moved, the rest left where they are
+class BottleMoveIn(BaseModel):
+    qty: int = Field(1, ge=1)
+    location: Name
+
+
+# What makes two lines of a wine the same purchase
+PURCHASE = ("wine_id", "bottle_size", "price", "currency", "vendor", "provenance", "purchase_date")
+
+
+@router.post("/api/bottles/{bottle_id}/move")
+def move_bottles(bottle_id: int, data: BottleMoveIn, session: Session = Depends(get_session)):
+    """Some of these bottles (or all) put in another place, with the same purchase and market price. They join the
+    same purchase's bottles already there, so moving them back puts the case together again."""
+    b = _get(session, Bottle, bottle_id, "Bottle")
+    if data.qty > (b.qty or 0):
+        raise HTTPException(409, f"Only {b.qty or 0} left in the cellar")
+    if data.location == b.location:
+        raise HTTPException(409, f"Already in {b.location}")
+    there = (session.query(Bottle).filter(Bottle.id != b.id, Bottle.location == data.location, Bottle.qty > 0,
+                                          *(getattr(Bottle, f).is_not_distinct_from(getattr(b, f)) for f in PURCHASE))
+             .order_by(Bottle.id).first())
+    whole = data.qty == b.qty
+    # a line with a story (tastings, bottles gifted...) keeps it: moved whole as it is, not merged away
+    storied = bool(b.events) or session.query(TastingNote.id).filter_by(bottle_id=b.id).first() is not None
+    if whole and (there is None or storied):
+        b.location = data.location
+        there = b
+    else:
+        if there is None:
+            there = Bottle(qty=0, location=data.location, last_price=b.last_price, last_price_date=b.last_price_date,
+                           last_price_source=b.last_price_source, **{f: getattr(b, f) for f in PURCHASE})
+            session.add(there)
+        there.qty += data.qty
+        b.qty -= data.qty
+        if whole:
+            session.delete(b)
+    session.commit()
+    return {"id": there.id, "wine_id": there.wine_id, "qty": there.qty, "left": 0 if whole else b.qty}
+
+
 # Bottles that leave other than by being drunk (that's a tasting): taken off the count, put back if undone
 OUT_KINDS = ("gifted", "sold", "broken", "other")
 

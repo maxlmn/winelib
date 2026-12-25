@@ -175,7 +175,7 @@ And more:
   other countries' official registers), 632 grapes with their synonyms, ready on the first start.
 - **Style tags** on wines and tastings (fresh, mineral, for ageing… or your own), to filter the cellar and pick
   tonight's bottle; **lists from criteria**, made once or kept live.
-- **What happened to a bottle**: drunk, gifted, sold or broken, each undoable.
+- **What happened to a bottle**: drunk, gifted, sold or broken, each undoable; a case split over several places.
 - **A wine's grapes and blend**: a list of grapes with their share, a blend style (Bordeaux, Rhône, Champagne, field
   blend), filters that find a grape in any blend.
 - **Vintages**, **producers** and **places** pages.

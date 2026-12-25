@@ -164,6 +164,29 @@ test("the cellar's wine label opens the bottle", async ({ page }) => {
 	await expect(page.locator('li.current')).toContainText('this bottle');
 });
 
+test("a case split: some of its bottles moved to another place, then back", async ({ page }) => {
+	const { bottle, wine } = await (await page.request.post('/api/bottles', { data: { wine: ids().wine, qty: 6, location: 'Split A', price: 31 } })).json().then((r) => ({ bottle: r.id, wine: r.wine_id }));
+	const card = page.locator('section.bottle');
+	const move = async (qty: string, to: string) => {
+		await card.getByRole('button', { name: 'More actions' }).click();
+		await card.getByRole('menuitem', { name: /Move some to another place/ }).click();
+		await card.getByLabel('How many').fill(qty);
+		await card.getByLabel('To', { exact: true }).fill(to);
+		await card.getByRole('button', { name: /^Move \d bottle/ }).click();
+	};
+	await page.goto(`/wines/${wine}?bottle=${bottle}`);
+	await move('2', 'Split B');
+	await expect(card.locator('.line1')).toContainText('4 bottles · In Split A');
+	await card.getByRole('status').getByRole('link', { name: 'Split B' }).click();
+	await expect(card.locator('.line1')).toContainText('2 bottles · In Split B');
+	await expect(card.getByRole('status')).toHaveCount(0);
+	// all of them back: that line is gone, the page on the whole case
+	await move('2', 'Split A');
+	await expect(page).toHaveURL(new RegExp(`/wines/${wine}[?]bottle=${bottle}$`));
+	await expect(card.locator('.line1')).toContainText('6 bottles · In Split A');
+	await page.request.delete(`/api/bottles/${bottle}`);
+});
+
 test('Fill from text fills the new-bottle form', async ({ page }) => {
 	await page.goto('/bottles/new');
 	await page.getByRole('button', { name: /Fill from text/ }).click();

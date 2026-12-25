@@ -19,6 +19,9 @@ A bottle can start from what you were sent: paste an order or auction email, an 
 have, with its grapes and vineyard), the quantity, the price a bottle (a lot's price divided by its bottles), the date
 and the vendor are filled in, to check. A new wine without a vineyard takes the one its other vintages share.
 
+**Splitting a case** over two places: open the bottle's card (click its line on the wine's page), then **⋯ › Move some to
+another place**: how many, and where. They keep their purchase and market price, and moved back they join the rest again.
+
 **Keeping vintages together** (Settings › Maintenance): *Cuvées under several appellations* lists a cuvée filed under more than one,
 often a vintage entered twice (set its appellation like the other's, then *Duplicate wines* merges them).
 

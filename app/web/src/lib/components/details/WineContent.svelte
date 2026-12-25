@@ -316,7 +316,7 @@
 {#snippet own()}
 	<!-- a bottle of it, opened from the Cellar card: its own card, above that one -->
 	{#if bottle}
-		<BottleCard b={bottle} {wine} />
+		{#key bottle.id}<BottleCard b={bottle} {wine} />{/key}
 	{/if}
 
 	<Tabs
