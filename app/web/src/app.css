@@ -511,6 +511,10 @@ html.map-full main > .page-head {
 
 /* A phone: the totals on one line, scrolled sideways */
 @media (max-width: 760px) {
+	/* no wider than the screen, for the line to scroll in it */
+	.page-head > :has(> .stat-tiles) {
+		min-width: 0;
+	}
 	.stat-tiles {
 		flex-wrap: nowrap;
 		overflow-x: auto;

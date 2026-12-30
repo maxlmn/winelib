@@ -267,6 +267,12 @@ test('a phone: no page wider than the screen', async ({ page }) => {
 		const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 		expect(wide, path).toBeLessThanOrEqual(1);
 	}
+	// the cellar's tables, their totals wider than the screen (more of them, longer figures): they scroll on their own line
+	await page.goto('/cellar?view=labels');
+	const tiles = page.locator('.stat-tiles');
+	await tiles.evaluate((row) => row.append(row.lastElementChild!.cloneNode(true), row.lastElementChild!.cloneNode(true)));
+	expect(await tiles.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
 test('Settings › Needs attention opens its check in Maintenance, the preview run', async ({ page }) => {

@@ -4,6 +4,7 @@
 
 - Cellar › Tables › Labels: the cellar as a contact sheet of its labels, one per wine, by colour and region; the page's
   filters apply, and a click opens the wine. The wines without a label are listed at the end.
+- On a phone, the cellar's tables no longer slide sideways: the totals scroll on their own line.
 - A case can be split over two places: on a bottle's card, ⋯ › Move some to another place. The bottles moved keep their
   purchase and market price; moved back, they join the rest again.
 - The walk-through on the website and in the README starts on the map: the world's wine regions, Burgundy, a vineyard, its
