@@ -253,7 +253,7 @@
 		{:else if view === 'list'}
 			<CellarTable bottles={shown} regionColors={data.regionColors} />
 		{:else if view === 'labels'}
-			<LabelSheet bottles={shown} />
+			<LabelSheet bottles={shown} regionColors={data.regionColors} />
 		{:else if view === 'prices'}
 			<PriceChanges bottles={shown} />
 		{:else if view === 'vintages'}
