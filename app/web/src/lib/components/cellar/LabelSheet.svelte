@@ -2,25 +2,32 @@
 	/** The cellar as a contact sheet: a frame per wine with its uploaded label, by colour then region, as a wine list's
 	 * order; a click opens the wine, its name showing under the pointer. The wines without a label are named in a list at
 	 * the end, to add theirs. The frames are one shape, edge to edge: each label is fitted whole in its own, its edges
-	 * carried on to fill it (labelFill). Only those near the window are loaded and drawn */
+	 * carried on to fill it (labelFill), its bottles in a corner as in the rack (up to three, then one with their number). Only those near the window are loaded and drawn */
+	import BottleEnd from '#lib/components/BottleEnd.svelte';
 	import ColorMark from '#lib/components/ColorMark.svelte';
 	import { labelFill } from '#lib/labelFill.ts';
 	import { photoSrc } from '#lib/api/photos.ts';
 	import { plural } from '#lib/format.ts';
 	import { links } from '#lib/links.ts';
-	import type { Bottle } from '#lib/types.ts';
+	import type { Bottle, RegionColors } from '#lib/types.ts';
 	import { byListOrder, colorSection } from '#lib/wineList.ts';
 
-	let { bottles }: { bottles: Bottle[] } = $props();
+	let { bottles, regionColors }: { bottles: Bottle[]; regionColors: RegionColors } = $props();
 
 	// One frame a wine: its lines (other places, other sizes) together
-	type Frame = { wine: Bottle; qty: number };
+	type Frame = { wine: Bottle; qty: number; sizes: { format: string | null; qty: number }[] };
 	const frames = $derived.by(() => {
 		const byWine = new Map<number, Frame>();
 		for (const b of [...bottles].sort(byListOrder)) {
 			const f = byWine.get(b.wine_id);
-			if (f) f.qty += b.qty;
-			else byWine.set(b.wine_id, { wine: b, qty: b.qty });
+			if (!f) {
+				byWine.set(b.wine_id, { wine: b, qty: b.qty, sizes: [{ format: b.format, qty: b.qty }] });
+				continue;
+			}
+			f.qty += b.qty;
+			const size = f.sizes.find((s) => s.format === b.format);
+			if (size) size.qty += b.qty;
+			else f.sizes.push({ format: b.format, qty: b.qty });
 		}
 		return [...byWine.values()];
 	});
@@ -37,6 +44,7 @@
 	});
 	const without = $derived(frames.filter((f) => !f.wine.label));
 
+	const MOST = 3; // bottle ends on a label: past that, one with their number
 	const RATIO = 5 / 4; // most labels are a little wider than tall
 	/** Once the label is loaded: its frame filled around it */
 	function fills(img: HTMLImageElement) {
@@ -56,11 +64,19 @@
 	<section aria-label={title}>
 		<h3><ColorMark color={list[0].wine.color} />{title} <span class="muted num">{list.length}</span></h3>
 		<ul class="sheet">
-			{#each list as { wine: w, qty } (w.wine_id)}
+			{#each list as { wine: w, qty, sizes } (w.wine_id)}
 				<li>
 					<a href={links.wine(w.wine_id)}>
 						<span class="frame" style:aspect-ratio={RATIO}><img src={src(w.label!.url)} alt="" loading="lazy" decoding="async" use:fills /></span>
 						{#if w.label!.from_vintage}<span class="year num" title="The {w.label!.from_vintage}’s label">{w.vintage}</span>{/if}
+						<span class="ends" aria-hidden="true">
+							{#each sizes as s (s.format)}
+								{#each { length: qty > MOST ? 1 : s.qty }}
+									<span class="end"><BottleEnd region={regionColors[w.region]} color={w.color} format={s.format} size={14} /></span>
+								{/each}
+								{#if qty > MOST && s.qty > 1}<span class="count num">{s.qty}</span>{/if}
+							{/each}
+						</span>
 						<span class="about">
 							<b>{w.producer}</b>
 							{#if w.cuvee}<span>{w.cuvee}</span>{/if}
@@ -138,12 +154,39 @@
 	.year {
 		position: absolute;
 		top: 4px;
-		right: 4px;
+		left: 4px;
 		padding: 0 5px;
 		border-radius: 3px;
 		background: rgb(0 0 0 / 0.65);
 		color: #fff;
 		font-size: 11px;
+	}
+	/* its bottles, as in the cellar's rack: the corner labels leave empty most often. A white ring keeps them apart from
+	   a dark label, its shadow from a white one */
+	.ends {
+		position: absolute;
+		top: 5px;
+		right: 5px;
+		display: flex;
+		align-items: center;
+		gap: 3px;
+	}
+	.end {
+		display: flex;
+		border-radius: 50%;
+		box-shadow:
+			0 0 0 1.5px #fff,
+			0 0 2px 2px rgb(0 0 0 / 0.35);
+	}
+	.count {
+		margin-left: 1px;
+		padding: 0 4px;
+		border-radius: 7px;
+		background: rgb(0 0 0 / 0.65);
+		color: #fff;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 15px;
 	}
 	/* which wine: under the pointer, or reached with the keyboard */
 	.about {
