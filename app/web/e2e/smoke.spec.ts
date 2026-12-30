@@ -178,6 +178,8 @@ test("the cellar's labels as a contact sheet: a frame a wine, the others listed 
 	const frame = reds.getByRole('link', { name: /Clos Rougeard/ });
 	await expect(frame).toHaveCount(1);
 	await expect.poll(() => frame.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+	// the wide label's colour carried on above and below it
+	await expect.poll(() => frame.locator('.frame').evaluate((f) => getComputedStyle(f).backgroundImage)).toContain('rgb(204, 153, 170)');
 	const without = page.getByRole('region', { name: 'Without a label' });
 	await expect(without.getByRole('link', { name: /Domaine Sans Carte/ })).toBeVisible();
 	await expect(without.getByRole('link', { name: /Clos Rougeard/ })).toHaveCount(0);
