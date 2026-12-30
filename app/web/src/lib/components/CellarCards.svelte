@@ -13,7 +13,7 @@
 	import { links } from '#lib/links.ts';
 	import { money, plural, symbol } from '#lib/format.ts';
 	import { appSettings, configured, groupOrder } from '#lib/settings.svelte.ts';
-	import { colorSection } from '#lib/wineList.ts';
+	import { byListOrder, colorSection } from '#lib/wineList.ts';
 	import BiCard from '#lib/components/cellar/BiCard.svelte';
 
 	let {
@@ -44,18 +44,7 @@
 	// Each storage group (Settings) is one card; every other location gets its own
 	const cardName = (b: Bottle) => (b.location_group === appSettings.other_group ? b.location : b.location_group);
 
-	// A card's order, as a wine list's: by colour (sparkling first, sweet and fortified last), then region, then
-	// appellation (none last), then producer, cuvée and vintage (the youngest first)
-	const text = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
-	const byListOrder = (a: Bottle, b: Bottle) =>
-		colorSection(a.color).order - colorSection(b.color).order ||
-		text(a.region, b.region) ||
-		Number(!a.appellation) - Number(!b.appellation) ||
-		text(a.appellation ?? '', b.appellation ?? '') ||
-		text(a.producer, b.producer) ||
-		text(a.cuvee, b.cuvee) ||
-		b.vintage.localeCompare(a.vintage);
-	// ...in sections by colour, each with its regions
+	// A card's lines in a wine list's order (byListOrder), in sections by colour, each with its regions
 	type Section = { title: string; color: string | null; qty: number; regions: { region: string; lines: Bottle[] }[] };
 	const sectioned = (list: Bottle[]) => {
 		const out: Section[] = [];
