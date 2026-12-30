@@ -46,11 +46,14 @@
 
 	const MOST = 3; // bottle ends on a label: past that, one with their number
 	const RATIO = 5 / 4; // most labels are a little wider than tall
-	/** Once the label is loaded: its frame filled around it */
-	function fills(img: HTMLImageElement) {
+	/** Once the label is loaded: its frame filled around it, its bottles (`marks`: ends and numbers, one under the other)
+	 * in the corner where they hide the least. Their share of a frame is a phone's, the smallest */
+	function fills(img: HTMLImageElement, marks: number) {
 		const fill = () => {
-			const background = labelFill(img, RATIO);
-			if (background) img.parentElement!.style.background = background;
+			const found = labelFill(img, RATIO, { width: 24 / 163, height: (marks * 17 + 7) / 130 });
+			if (!found) return;
+			img.parentElement!.style.background = found.background;
+			img.closest('a')!.dataset.corner = found.corner;
 		};
 		if (img.complete) fill();
 		img.addEventListener('load', fill);
@@ -67,7 +70,7 @@
 			{#each list as { wine: w, qty, sizes } (w.wine_id)}
 				<li>
 					<a href={links.wine(w.wine_id)}>
-						<span class="frame" style:aspect-ratio={RATIO}><img src={src(w.label!.url)} alt="" loading="lazy" decoding="async" use:fills /></span>
+						<span class="frame" style:aspect-ratio={RATIO}><img src={src(w.label!.url)} alt="" loading="lazy" decoding="async" use:fills={qty > MOST ? sizes.reduce((n, s) => n + (s.qty > 1 ? 2 : 1), 0) : qty} /></span>
 						{#if w.label!.from_vintage}<span class="year num" title="The {w.label!.from_vintage}’s label">{w.vintage}</span>{/if}
 						<span class="ends" aria-hidden="true">
 							{#each sizes as s (s.format)}
@@ -161,15 +164,29 @@
 		color: #fff;
 		font-size: 11px;
 	}
-	/* its bottles, as in the cellar's rack: the corner labels leave empty most often. A white ring keeps them apart from
-	   a dark label, its shadow from a white one */
+	/* its bottles, as in the cellar's rack, down the edge most labels leave empty, or in the corner labelFill found
+	   emptier. A white ring keeps them apart from a dark label, its shadow from a white one */
 	.ends {
 		position: absolute;
 		top: 5px;
 		right: 5px;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		gap: 3px;
+	}
+	a:global([data-corner$='left']) .ends {
+		right: auto;
+		left: 5px;
+	}
+	a:global([data-corner^='bottom']) .ends {
+		top: auto;
+		bottom: 5px;
+	}
+	/* a borrowed label's year, across from them */
+	a:global([data-corner$='left']) .year {
+		right: 4px;
+		left: auto;
 	}
 	.end {
 		display: flex;
@@ -179,7 +196,6 @@
 			0 0 2px 2px rgb(0 0 0 / 0.35);
 	}
 	.count {
-		margin-left: 1px;
 		padding: 0 4px;
 		border-radius: 7px;
 		background: rgb(0 0 0 / 0.65);
