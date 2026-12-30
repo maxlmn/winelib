@@ -164,6 +164,29 @@ test("the cellar's wine label opens the bottle", async ({ page }) => {
 	await expect(page.locator('li.current')).toContainText('this bottle');
 });
 
+test("the cellar's labels as a contact sheet: a frame a wine, the others listed at the end", async ({ page }) => {
+	const errors = errorsOf(page);
+	const { wine } = ids();
+	const label = `/api/wines/${wine}/label`;
+	// tall, wide or square, a label is shown whole in its frame
+	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><rect width="90" height="30" fill="#c9a"/></svg>';
+	expect((await page.request.put(label, { headers: { 'content-type': 'image/svg+xml' }, data: svg })).ok()).toBe(true);
+	await page.goto('/cellar?view=list');
+	await page.getByRole('button', { name: 'Labels', exact: true }).click();
+	await expect(page).toHaveURL(/view=labels/);
+	const reds = page.getByRole('region', { name: 'Red' });
+	const frame = reds.getByRole('link', { name: /Clos Rougeard/ });
+	await expect(frame).toHaveCount(1);
+	await expect.poll(() => frame.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+	const without = page.getByRole('region', { name: 'Without a label' });
+	await expect(without.getByRole('link', { name: /Domaine Sans Carte/ })).toBeVisible();
+	await expect(without.getByRole('link', { name: /Clos Rougeard/ })).toHaveCount(0);
+	await frame.click();
+	await expect(page).toHaveURL(new RegExp(`/wines/${wine}$`));
+	expect(errors).toEqual([]);
+	expect((await page.request.delete(label)).ok()).toBe(true);
+});
+
 test("a case split: some of its bottles moved to another place, then back", async ({ page }) => {
 	const { bottle, wine } = await (await page.request.post('/api/bottles', { data: { wine: ids().wine, qty: 6, location: 'Split A', price: 31 } })).json().then((r) => ({ bottle: r.id, wine: r.wine_id }));
 	const card = page.locator('section.bottle');

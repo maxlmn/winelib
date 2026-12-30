@@ -11,6 +11,7 @@
 	import MultiSelect from '#lib/components/MultiSelect.svelte';
 	import ShelfMap from '#lib/components/ShelfMap.svelte';
 	import VintageHeatmap from '#lib/components/VintageHeatmap.svelte';
+	import LabelSheet from '#lib/components/cellar/LabelSheet.svelte';
 	import PriceChanges from '#lib/components/cellar/PriceChanges.svelte';
 	import { FALLBACK_REGION, TYPE_COLORS } from '#lib/colors.ts';
 	import { activeCount, emptyFilters, filterLocations, filterWines, fromParams, grapeOptions, options, styleOptions, toParams, totals } from '#lib/filters.ts';
@@ -23,16 +24,19 @@
 	let { data } = $props();
 
 	// Two modes: the storage cards on the map (view=cards, the default), or the tables, wide (the views below)
-	const VIEWS = [
+	const VIEWS = $derived([
 		{ id: 'list', label: 'List' },
+		...(appSettings.wine_labels === 'off' ? [] : [{ id: 'labels', label: 'Labels' }]),
 		{ id: 'shelves', label: 'Shelf map' },
 		{ id: 'vintages', label: 'Vintages' },
 		{ id: 'prices', label: 'Price changes' }
-	];
+	]);
 
 	const all = $derived(data.cellar.bottles);
 	const filters = $derived(fromParams(page.url.searchParams));
-	const view = $derived(page.url.searchParams.get('view') ?? 'cards');
+	const asked = $derived(page.url.searchParams.get('view') ?? 'cards');
+	// labels turned off (Settings): their sheet's address shows the list
+	const view = $derived(asked === 'labels' && appSettings.wine_labels === 'off' ? 'list' : asked);
 	// The storage cards over the map (the whole window behind them, as the home page): a bottle pointed at, its line
 	// or its pip, flies it to its wine; the other views are wide (tables, shelves, grids) and keep the page's width
 	const onMap = $derived(view === 'cards');
@@ -164,7 +168,7 @@
 	<div class="head-actions">
 		<div class="mode" role="group" aria-label="How the cellar is shown">
 			<button class:on={onMap} aria-pressed={onMap} onclick={() => setView('cards')} title="Your storage places as cards, over the map">On the map</button>
-			<button class:on={!onMap} aria-pressed={!onMap} onclick={() => setView(lastTable)} title="The list, the shelves, the vintages and the prices, the page's whole width">Tables</button>
+			<button class:on={!onMap} aria-pressed={!onMap} onclick={() => setView(lastTable)} title="The list, the labels, the shelves, the vintages and the prices, the page's whole width">Tables</button>
 		</div>
 		<a class="btn" href="{links.wineList()}?{toParams(filters)}">Wine list</a>
 		<button class="btn" onclick={exportMarkdown}>↓ Export</button>
@@ -248,6 +252,8 @@
 			<CellarCards bottles={shown} regionColors={data.regionColors} onwine={point} shown={pointed?.bottle_id ?? null} />
 		{:else if view === 'list'}
 			<CellarTable bottles={shown} regionColors={data.regionColors} />
+		{:else if view === 'labels'}
+			<LabelSheet bottles={shown} />
 		{:else if view === 'prices'}
 			<PriceChanges bottles={shown} />
 		{:else if view === 'vintages'}

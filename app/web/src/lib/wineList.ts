@@ -68,6 +68,17 @@ export function formatName(format: string | null): string {
 }
 
 const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+/** Bottles in a wine list's order: by colour (sparkling first, sweet and fortified last), then region, then appellation
+ * (none last), then producer, cuvée and vintage (the youngest first) */
+export const byListOrder = (a: Bottle, b: Bottle) =>
+	colorSection(a.color).order - colorSection(b.color).order ||
+	byText(a.region, b.region) ||
+	Number(!a.appellation) - Number(!b.appellation) ||
+	byText(a.appellation ?? '', b.appellation ?? '') ||
+	byText(a.producer, b.producer) ||
+	byText(a.cuvee, b.cuvee) ||
+	b.vintage.localeCompare(a.vintage);
+
 /** NV after the years, the years oldest first */
 const byVintage = (a: string, b: string) => (a === b ? 0 : !/^\d+$/.test(a) ? 1 : !/^\d+$/.test(b) ? -1 : Number(a) - Number(b));
 

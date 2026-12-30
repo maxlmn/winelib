@@ -28,6 +28,8 @@ often a vintage entered twice (set its appellation like the other's, then *Dupli
 ## The views
 
 - **Cards** and **List**: every line in stock, with its value (the list sorts by any column).
+- **Labels**: a contact sheet of the labels you've added, one per wine, by colour and region; click one to open its
+  wine. The wines without a label are listed at the end.
 - **Shelf map**: each storage group's bins, filled against their capacity and coloured by the regions in them.
   Click a bin to filter the cellar to it; click again to clear.
 - **Vintages**: a heatmap of what you hold, region by vintage.

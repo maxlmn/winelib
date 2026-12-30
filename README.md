@@ -74,8 +74,8 @@ the satellite view, start from the official outline and refine it, or import a G
 
 **The cellar.** Each storage place as a wine rack: a bottle end per bottle in its region's colour, the wine's colour
 as the cork, magnums bigger; hover one for the wine, click to open it. Then the wines, reds and whites apart, with
-the critics' scores and whether each is ready to drink. Also a shelf map bin by bin, a list, a vintage
-chart, and prices and their changes.
+the critics' scores and whether each is ready to drink. Also a list, a contact sheet of their labels, a shelf map
+bin by bin, a vintage chart, and prices and their changes.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshots/cellar-dark.png">
