@@ -91,14 +91,14 @@
 	}
 	.sheet {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-		gap: 20px 16px;
+		grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+		gap: 14px 10px;
 	}
 	/* off the window, a frame isn't drawn: a detailed drawing costs nothing until it's scrolled to */
 	.sheet li {
 		min-width: 0;
 		content-visibility: auto;
-		contain-intrinsic-size: auto 168px auto 240px;
+		contain-intrinsic-size: auto 212px auto 280px;
 	}
 	.sheet a {
 		display: block;
@@ -108,8 +108,8 @@
 	.frame {
 		display: block;
 		aspect-ratio: 1;
-		margin-bottom: 8px;
-		padding: 8px;
+		margin-bottom: 5px;
+		padding: 3px;
 		border: 1px solid var(--border);
 		border-radius: 4px;
 		background: var(--surface-2);
@@ -158,11 +158,12 @@
 	}
 	@media (max-width: 760px) {
 		.sheet {
-			grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-			gap: 16px 10px;
+			grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+			gap: 12px 6px;
+			margin-inline: -10px; /* nearly the card's whole width */
 		}
 		.frame {
-			padding: 5px;
+			padding: 2px;
 		}
 	}
 </style>
