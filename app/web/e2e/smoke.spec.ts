@@ -168,8 +168,9 @@ test("the cellar's labels as a contact sheet: a frame a wine, the others listed 
 	const errors = errorsOf(page);
 	const { wine } = ids();
 	const label = `/api/wines/${wine}/label`;
-	// tall, wide or square, a label is shown whole in its frame
-	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><rect width="90" height="30" fill="#c9a"/></svg>';
+	// tall, wide or square, a label is shown whole in its frame: here, one with a thin border and something top right
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60"><rect width="90" height="60" fill="#c9a"/><rect x=".5" y=".5" width="89" height="59" fill="none" stroke="#222"/><rect x="72" y="4" width="14" height="14" fill="#222"/></svg>';
 	expect((await page.request.put(label, { headers: { 'content-type': 'image/svg+xml' }, data: svg })).ok()).toBe(true);
 	await page.goto('/cellar?view=list');
 	await page.getByRole('button', { name: 'Labels', exact: true }).click();
@@ -178,8 +179,12 @@ test("the cellar's labels as a contact sheet: a frame a wine, the others listed 
 	const frame = reds.getByRole('link', { name: /Clos Rougeard/ });
 	await expect(frame).toHaveCount(1);
 	await expect.poll(() => frame.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
-	// the wide label's colour carried on above and below it
+	// the wide label's background carried on above and below it, not its border
 	await expect.poll(() => frame.locator('.frame').evaluate((f) => getComputedStyle(f).backgroundImage)).toContain('rgb(204, 153, 170)');
+	// its bottles where they hide nothing
+	await expect(frame).toHaveAttribute('data-corner', /top left|bottom/);
+	const [box, ends] = [(await frame.boundingBox())!, (await frame.locator('.ends').boundingBox())!];
+	expect(ends.x + ends.width < box.x + box.width / 2 || ends.y > box.y + box.height / 2).toBe(true);
 	// an end per bottle, or past three, one with their number
 	const { qty } = await (await page.request.get('/api/cellar')).json().then((c) => ({ qty: c.bottles.filter((b: { wine_id: number }) => b.wine_id === wine).reduce((n: number, b: { qty: number }) => n + b.qty, 0) }));
 	await expect(frame.locator('.ends > .end')).toHaveCount(qty);
