@@ -1,9 +1,10 @@
 <script lang="ts">
 	/** The cellar as a contact sheet: a frame per wine with its uploaded label, by colour then region, as a wine list's
-	 * order; a click opens the wine. The wines without a label are named in a list at the end, to add theirs. Labels
-	 * come in any shape: each is fitted whole in a square frame, so nothing moves as they load, and only those near the
-	 * window are loaded and drawn */
+	 * order; a click opens the wine, its name showing under the pointer. The wines without a label are named in a list at
+	 * the end, to add theirs. The frames are one shape, edge to edge: each label is fitted whole in its own, its edges
+	 * carried on to fill it (labelFill). Only those near the window are loaded and drawn */
 	import ColorMark from '#lib/components/ColorMark.svelte';
+	import { labelFill } from '#lib/labelFill.ts';
 	import { photoSrc } from '#lib/api/photos.ts';
 	import { plural } from '#lib/format.ts';
 	import { links } from '#lib/links.ts';
@@ -36,6 +37,18 @@
 	});
 	const without = $derived(frames.filter((f) => !f.wine.label));
 
+	const RATIO = 5 / 4; // most labels are a little wider than tall
+	/** Once the label is loaded: its frame filled around it */
+	function fills(img: HTMLImageElement) {
+		const fill = () => {
+			const background = labelFill(img, RATIO);
+			if (background) img.parentElement!.style.background = background;
+		};
+		if (img.complete) fill();
+		img.addEventListener('load', fill);
+		return { destroy: () => img.removeEventListener('load', fill) };
+	}
+
 	const src = (url: string) => (/\.svg(\?|$)/i.test(url) ? url : photoSrc(url, 'thumb'));
 </script>
 
@@ -46,11 +59,13 @@
 			{#each list as { wine: w, qty } (w.wine_id)}
 				<li>
 					<a href={links.wine(w.wine_id)}>
-						<span class="frame"><img src={src(w.label!.url)} alt="" loading="lazy" decoding="async" /></span>
-						<span class="name">{w.producer}</span>
-						{#if w.cuvee}<span class="line">{w.cuvee}</span>{/if}
-						<span class="line muted num">{w.vintage} · {plural(qty, 'bottle')}</span>
-						{#if w.label!.from_vintage}<span class="line muted">The {w.label!.from_vintage}’s label</span>{/if}
+						<span class="frame" style:aspect-ratio={RATIO}><img src={src(w.label!.url)} alt="" loading="lazy" decoding="async" use:fills /></span>
+						{#if w.label!.from_vintage}<span class="year num" title="The {w.label!.from_vintage}’s label">{w.vintage}</span>{/if}
+						<span class="about">
+							<b>{w.producer}</b>
+							{#if w.cuvee}<span>{w.cuvee}</span>{/if}
+							<span class="num">{w.vintage} · {plural(qty, 'bottle')}</span>
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -91,36 +106,27 @@
 	}
 	.sheet {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
-		gap: 14px 10px;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: 2px;
 	}
 	/* off the window, a frame isn't drawn: a detailed drawing costs nothing until it's scrolled to */
 	.sheet li {
 		min-width: 0;
 		content-visibility: auto;
-		contain-intrinsic-size: auto 212px auto 280px;
+		contain-intrinsic-size: auto 200px auto 160px;
+		box-shadow: 0 0 0 1px var(--border); /* the hairline between two white labels */
 	}
 	.sheet a {
+		position: relative;
 		display: block;
-		color: var(--text);
-		text-decoration: none;
+	}
+	.sheet a:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: -3px;
 	}
 	.frame {
 		display: block;
-		aspect-ratio: 1;
-		margin-bottom: 5px;
-		padding: 3px;
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		background: var(--surface-2);
-	}
-	.sheet a:hover .frame {
-		border-color: var(--accent);
-	}
-	/* the outline inside: what a frame draws past its edge is cut (content-visibility) */
-	.sheet a:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: -2px;
 	}
 	.frame img {
 		display: block;
@@ -128,17 +134,42 @@
 		height: 100%;
 		object-fit: contain;
 	}
-	.name,
-	.line {
+	/* the wine's own year, on a label borrowed from another vintage */
+	.year {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		padding: 0 5px;
+		border-radius: 3px;
+		background: rgb(0 0 0 / 0.65);
+		color: #fff;
+		font-size: 11px;
+	}
+	/* which wine: under the pointer, or reached with the keyboard */
+	.about {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 5px 8px 6px;
+		background: rgb(0 0 0 / 0.75);
+		color: #fff;
+		font-size: 12px;
+		line-height: 1.4;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.about > * {
 		display: block;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 12px;
-		line-height: 1.45;
 	}
-	.name {
-		font-weight: 600;
+	.sheet a:focus-visible .about {
+		opacity: 1;
+	}
+	@media (hover: hover) {
+		.sheet a:hover .about {
+			opacity: 1;
+		}
 	}
 	.hint {
 		margin: -6px 0 10px;
@@ -159,11 +190,7 @@
 	@media (max-width: 760px) {
 		.sheet {
 			grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-			gap: 12px 6px;
-			margin-inline: -10px; /* nearly the card's whole width */
-		}
-		.frame {
-			padding: 2px;
+			margin-inline: -15px; /* the card's whole width */
 		}
 	}
 </style>
