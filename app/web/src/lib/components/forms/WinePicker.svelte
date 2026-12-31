@@ -5,7 +5,7 @@
 	import WineCard from './WineCard.svelte';
 	import WineFields from './WineFields.svelte';
 	import RegionName from '#lib/components/RegionName.svelte';
-	import { emptyWine, lookup, newVintageDraft, vintageLabel } from '#lib/api/forms.ts';
+	import { defaultType, emptyWine, lookup, newVintageDraft, vintageLabel } from '#lib/api/forms.ts';
 	import { request } from '#lib/api/http.ts';
 	import type { Choice, Options, WineDraft, WineForm, WineSummary } from '#lib/api/forms.ts';
 
@@ -58,9 +58,9 @@
 				else {
 					if (f.producer) d.producer = f.producer;
 					if (f.cuvee) d.cuvee = f.cuvee;
-					if (f.type) d.type = f.type;
 					if (f.appellation) d.appellation = f.appellation;
 					if (f.region) d.region = f.region;
+					d.type = f.type || defaultType(d.region, d.appellation);
 				}
 				if (f.vintage) d.vintage = f.vintage;
 			} catch {

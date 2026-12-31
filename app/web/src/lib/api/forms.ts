@@ -302,9 +302,17 @@ export interface GrapeDraft {
 const choice = (n: Named): Choice | null => (n ? { id: n.id, name: n.name } : null);
 export const emptyGrape = (): GrapeDraft => ({ varietal: null, share: null });
 
+/** The type a new wine starts with: a Champagne sparkling (its form then asks for the disgorgement), but not a
+ * Coteaux Champenois or a Rosé des Riceys; red otherwise. */
+export const defaultType = (region: Choice | null, appellation: Choice | null = null) =>
+	appellation?.name === 'Champagne' || (region?.name === 'Champagne' && !appellation) ? 'Bubbles' : 'Red';
+
+/** The type of a wine with a disgorgement date, only kept for sparkling wines. */
+export const sparkling = (type: string) => (type.startsWith('Bubbles') ? type : type === 'Rose' ? 'Bubbles Rose' : 'Bubbles');
+
 export function emptyWine(producer: Choice | null = null, region: Choice | null = null): WineDraft {
 	return {
-		producer, producerRegion: null, cuvee: '', vintage: '', type: 'Red', disgorgement_date: '', region,
+		producer, producerRegion: null, cuvee: '', vintage: '', type: defaultType(region), disgorgement_date: '', region,
 		appellation: null, grapes: [emptyGrape()], vineyard: null, blend: '', lwin: '',
 		drink_window_start: null, drink_window_end: null
 	};

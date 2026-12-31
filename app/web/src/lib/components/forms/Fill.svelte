@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { emptyWine, newVintageDraft } from '#lib/api/forms.ts';
+	import { defaultType, emptyWine, newVintageDraft, sparkling } from '#lib/api/forms.ts';
 	import type { BottleDraft, Choice, Options, WineDraft, WineForm, WineSummary } from '#lib/api/forms.ts';
 	import { request, messageOf } from '#lib/api/http.ts';
 	import { links } from '#lib/links.ts';
@@ -94,12 +94,15 @@
 				how = f.producer?.id ? 'a new cuvée' : 'a new wine';
 			}
 			d.vintage = f.vintage || d.vintage;
-			if (f.disgorgement_date) d.disgorgement_date = f.disgorgement_date;
 			if (!f.like_id) {
 				if (f.cuvee) d.cuvee = f.cuvee;
-				if (f.type) d.type = f.type;
 				if (f.appellation) d.appellation = f.appellation;
 				if (f.region) d.region = f.region;
+				d.type = f.type || defaultType(d.region, d.appellation);
+			}
+			if (f.disgorgement_date) {
+				d.disgorgement_date = f.disgorgement_date;
+				d.type = sparkling(d.type);
 			}
 			draft = d;
 			wine = null;
