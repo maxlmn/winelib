@@ -5,7 +5,7 @@
 	import Field from './Field.svelte';
 	import LinkFill from './LinkFill.svelte';
 	import TypePicker from './TypePicker.svelte';
-	import { emptyGrape, lookup, num } from '#lib/api/forms.ts';
+	import { defaultType, emptyGrape, lookup, num, sparkling } from '#lib/api/forms.ts';
 	import type { Choice, Options, ProducerOption, WineDraft } from '#lib/api/forms.ts';
 
 	interface Props {
@@ -38,8 +38,16 @@
 		if (!regionTouched && item?.region_id) setRegion({ id: item.region_id, name: item.region ?? '' }, false);
 	}
 
+	// A new wine's type follows its region and appellation (a Champagne is sparkling) until it's picked by hand or read
+	let typeTouched = $state(untrack(() => !fromLink));
+	function followType(change: () => void) {
+		const before = defaultType(value.region, value.appellation);
+		change();
+		if (!typeTouched && !value.disgorgement_date && value.type === before) value.type = defaultType(value.region, value.appellation);
+	}
+
 	function setAppellation(c: Choice | null, item?: Row) {
-		value.appellation = c;
+		followType(() => (value.appellation = c));
 		if (!regionTouched && item?.region_id) setRegion({ id: item.region_id, name: item.region ?? '' }, false);
 	}
 
@@ -72,7 +80,7 @@
 
 	function setRegion(c: Choice | null, byHand = true) {
 		if (c?.id !== value.region?.id || c?.name !== value.region?.name) value.vineyard = null; // vineyards are per region
-		value.region = c;
+		followType(() => (value.region = c));
 		regionTouched ||= byHand;
 	}
 
@@ -130,12 +138,13 @@
 	</Field>
 
 	<Field label="Type" span>
-		<TypePicker name="{prefix}-type" types={options.wine_types} value={value.type} onchange={(t) => (value.type = t)} />
+		<TypePicker name="{prefix}-type" types={options.wine_types} value={value.type} onchange={(t) => ((value.type = t), (typeTouched = true))} />
 	</Field>
 	<!-- Sparkling and NV wines, or any wine that already has one, so a stored value is never hidden -->
 	{#if value.type?.startsWith('Bubbles') || /^nv\b/i.test(value.vintage ?? '') || value.disgorgement_date}
 		<Field label="Disgorgement date" for="{prefix}-disgorge" hint="e.g. Oct 2024">
-			<input id="{prefix}-disgorge" bind:value={value.disgorgement_date} />
+			<input id="{prefix}-disgorge" bind:value={value.disgorgement_date}
+				onchange={() => value.disgorgement_date.trim() && (value.type = sparkling(value.type))} />
 		</Field>
 		<span class="spacer"></span>
 	{/if}

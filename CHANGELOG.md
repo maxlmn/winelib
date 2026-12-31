@@ -5,6 +5,8 @@
 - Cellar › Tables › Labels: the cellar as a contact sheet of its labels, one per wine, by colour and region: tiles
   of one shape, edge to edge, each label's background carried on to fill its own, its bottles' ends in the
   corner where they hide the least of it; the page's filters apply, and a click opens the wine. The wines without a label are listed at the end.
+- A new Champagne's form starts as sparkling, so it asks for the disgorgement date at once (it was hidden until you
+  picked Bubbles). A disgorgement date typed for a non-vintage wine makes it sparkling: it was dropped on saving.
 - On a phone, the cellar's tables no longer slide sideways: the totals scroll on their own line.
 - A case can be split over two places: on a bottle's card, ⋯ › Move some to another place. The bottles moved keep their
   purchase and market price; moved back, they join the rest again.

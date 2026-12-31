@@ -337,6 +337,34 @@ test("a sparkling wine's disgorgement: its year after the vintage, the date in i
 	await expect(page.getByLabel('Disgorgement date')).toHaveValue('');
 });
 
+test("a new Champagne starts sparkling, so its form asks for the disgorgement; a date typed is never lost", async ({ page }) => {
+	const disg = page.getByLabel('Disgorgement date');
+	const type = (name: string) => page.locator(`input[type=radio][value="${name}"]`);
+	const pick = async (label: string, text: string) => {
+		await page.getByRole('combobox', { name: label, exact: true }).fill(text);
+		await page.locator('ul[role=listbox] li', { hasText: text }).first().click();
+	};
+	await page.goto('/wines/new');
+	await expect(type('Red')).toBeChecked();
+	await expect(disg).toBeHidden();
+	await pick('Appellation', 'Champagne');
+	await expect(type('Bubbles')).toBeChecked();
+	await expect(disg).toBeVisible();
+	// a still wine of the region
+	await pick('Appellation', 'Coteaux Champenois');
+	await expect(type('Red')).toBeChecked();
+	await expect(disg).toBeHidden();
+	// the type picked by hand stays
+	await page.getByText('White', { exact: true }).click();
+	await pick('Appellation', 'Champagne');
+	await expect(type('White')).toBeChecked();
+	// an NV's form has the field whatever its type: a date in it makes the wine sparkling
+	await page.getByLabel('Vintage').fill('NV');
+	await disg.fill('Oct 2024');
+	await disg.blur();
+	await expect(type('Bubbles')).toBeChecked();
+});
+
 // the app on plain http (a NAS): no crypto.randomUUID there, outside https and localhost
 test('a vineyard outline imported over plain http is drawn on the map', async ({ page }) => {
 	await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }));

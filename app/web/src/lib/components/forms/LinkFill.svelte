@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Choice, WineDraft } from '#lib/api/forms.ts';
+	import { defaultType } from '#lib/api/forms.ts';
 	import { links } from '#lib/links.ts';
 
 	/** Fill from a link: a shop's or Vivino's page fills the wine's fields (GET /api/lookups/from-link); a draft to
@@ -52,9 +53,11 @@
 			if (found.producer) value.producer = found.producer;
 			if (found.cuvee) value.cuvee = found.cuvee;
 			if (found.vintage) value.vintage = found.vintage;
-			if (found.type) value.type = found.type;
+			const before = defaultType(value.region, value.appellation);
 			if (found.appellation) value.appellation = found.appellation;
 			if (found.region) value.region = found.region;
+			if (found.type) value.type = found.type;
+			else if (value.type === before) value.type = defaultType(value.region, value.appellation);
 			// the cuvée's grapes, blend and LWIN when it's one WineLib knows, where the form has none
 			if (found.grapes?.length && !value.grapes.some((g) => g.varietal))
 				value.grapes = found.grapes.map((g) => ({ varietal: { id: g.id, name: g.name }, share: g.share }));
