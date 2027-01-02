@@ -15,11 +15,12 @@ and undoes everything if it finds one.
 The same function backs the Similar cuvée names report on the app's Settings page.
 """
 import argparse
+import logging
 import os
 import sys
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session, sessionmaker
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tasks.housekeeping.check_orphans import find_orphans  # noqa: E402
@@ -27,6 +28,26 @@ from models import Bottle, Wine  # noqa: E402
 
 # Never taken from the dropped wine: what makes it that wine (and the main grape, which follows its grapes)
 KEPT = ("id", "producer_id", "cuvee", "vintage", "varietal_id")
+
+
+log = logging.getLogger(__name__)
+LABEL_MOVES = "label_moves"  # in session.info: the (from, to) wine ids whose label files move once it commits
+
+
+@event.listens_for(Session, "after_commit")
+def _move_labels(session):
+    """The label files follow a merge only once it's saved: a preview, or a merge undone, leaves them where they are"""
+    import photos
+    for from_id, to_id in session.info.pop(LABEL_MOVES, []):
+        try:
+            photos.move_label(from_id, to_id)
+        except OSError:  # the merge itself is saved
+            log.exception("The label of wine %s, merged into wine %s, couldn't be moved", from_id, to_id)
+
+
+@event.listens_for(Session, "after_rollback")
+def _forget_label_moves(session):
+    session.info.pop(LABEL_MOVES, None)
 
 
 def _empty(value):
@@ -75,7 +96,7 @@ def carry(twin, w):
     """Gives the twin what w has and it lacks: every field it has empty (region, vineyard, LWIN, drinking window,
     blend...), w's grapes and shares it lacks, each critic's score (with its note, link and date) the twin has none
     from, its list entries (one per list: an entry of both keeps the twin's, with w's note), its style tags and its
-    uploaded label (when the twin has none)."""
+    uploaded label (when the twin has none; the file moves when the session commits)."""
     for col in Wine.__table__.columns:
         if col.key in KEPT:
             continue
@@ -102,8 +123,7 @@ def carry(twin, w):
                 item.wine_id, item.producer_id = twin.id, twin.producer_id
                 theirs[(item.list_id, item.kind)] = item
         if w.id is not None and twin.id is not None:
-            import photos
-            photos.move_label(w.id, twin.id)
+            session.info.setdefault(LABEL_MOVES, []).append((w.id, twin.id))
         has = {t for t, in session.query(WineTag.tag).filter(WineTag.wine_id == twin.id)}
         for row in session.query(WineTag).filter(WineTag.wine_id == w.id).all():
             if row.tag in has:

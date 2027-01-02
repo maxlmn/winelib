@@ -2,6 +2,7 @@
  * the cellar they run on). */
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { year } from './setup.ts';
 
 const ids = () => JSON.parse(readFileSync('e2e/.data/ids.json', 'utf-8'));
 
@@ -115,9 +116,29 @@ test('the Tasting Notes page shows the latest tastings first, then the whole jou
 	await expect(page.getByRole('button', { name: /Export/ })).toBeEnabled();
 });
 
+test('a tasting without a date comes last in all time, as Undated, in every view', async ({ page }) => {
+	const errors = errorsOf(page);
+	await page.route(/\/api\/tastings(\?latest=\d+)?$/, async (route) => {
+		const journal = await (await page.request.get('/api/tastings')).json();
+		// (between two with one, as a database may give it)
+		const [first] = journal.tastings;
+		journal.tastings = [first, { ...first, id: 99998, date: null }, { ...first, id: 99999, date: '2020-01-01' }];
+		await route.fulfill({ json: journal });
+	});
+	await page.goto('/tastings?period=all');
+	await expect(page.locator('.body article .date').last()).toHaveText('Undated');
+	await expect(page.locator('.body article')).toHaveCount(3);
+	for (const view of ['list', 'map', 'trends']) {
+		await page.goto(`/tastings?period=all&view=${view}`);
+		await expect(page.locator('main')).toBeVisible();
+		await expect(page.locator('.stat-tile b').first()).toHaveText('3');
+	}
+	expect(errors).toEqual([]);
+});
+
 test("an evening at a place has its own note (the menu), shown on its card in the journal", async ({ page }) => {
 	const r = await page.request.post('/api/tastings', {
-		data: { source: 'other', wine: ids().plainWine, date: '2026-09-12', place: { name: 'Chez Odette', type: 'Restaurant' } }
+		data: { source: 'other', wine: ids().plainWine, date: `${year}-09-12`, place: { name: 'Chez Odette', type: 'Restaurant' } }
 	});
 	expect(r.ok()).toBeTruthy();
 	await page.goto(`/tastings/${(await r.json()).id}`);
@@ -150,7 +171,7 @@ test("a tasting card's date opens the occasion in the journal", async ({ page })
 	await page.goto(`/wines/${ids().wine}`);
 	await page.getByRole('tab', { name: /History/ }).click();
 	await page.locator('a.date').first().click();
-	await expect(page).toHaveURL(/\/tastings\?.*from=2026-10-01.*to=2026-10-01/);
+	await expect(page).toHaveURL(new RegExp(`/tastings[?].*from=${year}-10-01.*to=${year}-10-01`));
 	await expect(page.getByText('Le Bourg').first()).toBeVisible();
 });
 

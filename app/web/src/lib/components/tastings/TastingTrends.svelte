@@ -29,13 +29,15 @@
 	const monthLabel = (i: number, short = false) => `${MONTHS[i % 12]} ${short ? `’${String(Math.floor(i / 12)).slice(2)}` : Math.floor(i / 12)}`;
 
 	const data = $derived.by(() => {
-		const dates = [...tastings.map((t) => t.date), ...visits.map((v) => v.date)];
+		// over time: the tastings without a date have no month
+		const dated = tastings.flatMap((t) => (t.date ? [{ ...t, date: t.date }] : []));
+		const dates = [...dated.map((t) => t.date), ...visits.map((v) => v.date)];
 		if (!dates.length) return null;
 		const first = Math.min(...dates.map(monthIndex));
 		const n = Math.max(...dates.map(monthIndex)) - first + 1;
 		const months = Array.from({ length: n }, () => ({ total: 0, stars: 0, regions: new Map<string, number>() }));
 		const regionTotals = new Map<string, number>();
-		for (const t of tastings) {
+		for (const t of dated) {
 			const m = months[monthIndex(t.date) - first];
 			m.total += 1;
 			m.regions.set(t.region, (m.regions.get(t.region) ?? 0) + 1);
@@ -43,7 +45,7 @@
 		}
 		// Stars are per occasion (day + place), not per wine
 		const occasions = new Map<string, number>();
-		for (const x of [...tastings, ...visits]) if (x.place_id) occasions.set(`${x.date}|${x.place_id}`, places[x.place_id]?.stars ?? 0);
+		for (const x of [...dated, ...visits]) if (x.place_id) occasions.set(`${x.date}|${x.place_id}`, places[x.place_id]?.stars ?? 0);
 		for (const [key, s] of occasions) months[monthIndex(key.slice(0, 10)) - first].stars += s;
 		// Biggest regions at the bottom of the stack
 		const regions = [...regionTotals].sort((a, b) => b[1] - a[1]).map(([r]) => r);

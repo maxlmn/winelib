@@ -305,6 +305,19 @@ def rename_place(old, new):
     return renamed
 
 
+def move_photo(place, day, new_place, new_day):
+    """An occasion moved to another day or place: its photo follows, unless one is already there (the old one is then
+    left as it was). Whether it moved."""
+    found = _existing(place, day)
+    if not found or _existing(new_place, new_day):
+        return False
+    name = found[0]
+    os.replace(os.path.join(PHOTOS_DIR, name),
+               os.path.join(PHOTOS_DIR, stem(new_place, new_day) + os.path.splitext(name)[1]))
+    _drop_thumbs(place, day)
+    return True
+
+
 def delete_photo(place, day):
     removed = _existing(place, day)
     for name in removed:

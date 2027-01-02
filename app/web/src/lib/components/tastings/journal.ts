@@ -79,7 +79,8 @@ export function periodRange(f: TastingFilters, today = new Date()): [string, str
 const inList = (list: string[], v: string | null) => !list.length || list.includes(v ?? '');
 /** a wine is in when any of its grapes is selected */
 const anyIn = (list: string[], vs: string[]) => !list.length || vs.some((v) => list.includes(v));
-const inRange = (d: string, r: [string, string] | null) => !r || (d >= r[0] && d <= r[1]);
+/** without a date: only in all time */
+const inRange = (d: string | null, r: [string, string] | null) => !r || (!!d && d >= r[0] && d <= r[1]);
 
 export function filterTastings(rows: Tasting[], f: TastingFilters): Tasting[] {
 	const q = f.q.trim().toLowerCase();
@@ -108,6 +109,7 @@ export function filterVisits(journal: Journal, f: TastingFilters): Visit[] {
 /** One card in the journal: the wines tasted on a day at a place, or a restaurant visit without wine. */
 export interface Occasion {
 	key: string;
+	/** '' for the tastings without a date: after all the others */
 	date: string;
 	name: string;
 	place: Place | null;
@@ -124,7 +126,7 @@ export function occasions(journal: Journal, tastings: Tasting[], visits: Visit[]
 		const key = `${t.date}|${t.location}`;
 		let o = groups.get(key);
 		if (!o) {
-			o = { key, date: t.date, name: t.location, place: t.place_id ? (journal.places[t.place_id] ?? null) : null, wines: [] };
+			o = { key, date: t.date ?? '', name: t.location, place: t.place_id ? (journal.places[t.place_id] ?? null) : null, wines: [] };
 			groups.set(key, o);
 		}
 		o.wines.push(t);
@@ -182,8 +184,8 @@ export const wineName = (w: { producer: string; cuvee: string; vintage: string }
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-export const fmtDay = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
-export const fmtMonth = (iso: string) => monthFmt.format(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`));
+export const fmtDay = (iso: string) => (iso ? dayFmt.format(new Date(`${iso}T00:00:00Z`)) : 'Undated');
+export const fmtMonth = (iso: string) => (iso ? monthFmt.format(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`)) : 'Undated');
 
 /** Markdown export: one section per occasion, wines in tasting order. */
 export function toMarkdown(journal: Journal, tastings: Tasting[]): string {
@@ -191,7 +193,7 @@ export function toMarkdown(journal: Journal, tastings: Tasting[]): string {
 	const lines = [`# Tasting notes export — ${isoDay(new Date())}`, '', `${tastings.length} wines tasted`, ''];
 	for (const o of occasions(journal, tastings, [])) {
 		const meta = [o.place?.city, o.place?.stars ? '⭐'.repeat(o.place.stars) : ''].filter(Boolean);
-		lines.push(`## ${o.date} — ${o.name}${meta.length ? ` (${meta.join(' · ')})` : ''}`, '');
+		lines.push(`## ${o.date || 'Undated'} — ${o.name}${meta.length ? ` (${meta.join(' · ')})` : ''}`, '');
 		for (const w of o.wines) {
 			const name = [w.producer, w.cuvee, w.vintage].map(cell).filter(Boolean).join(' ');
 			const details = [w.appellation, w.color, w.format].map(cell).filter(Boolean).join(' · ');
@@ -213,7 +215,7 @@ export const isRestaurant = (p: Place | undefined | null) =>
  * stars. Countries written differently ("SIngapore", "Singapore") counted as one, written as most often. */
 export function restaurantMeals(journal: Journal): { date: string; group: string | null; stars: number; place: string; name: string }[] {
 	const meals = new Map<string, Place>();
-	const add = (date: string, id: number | null) => {
+	const add = (date: string | null, id: number | null) => {
 		const p = id ? journal.places[id] : undefined;
 		if (date && isRestaurant(p)) meals.set(`${date}|${id}`, p!);
 	};

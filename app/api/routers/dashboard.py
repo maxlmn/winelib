@@ -38,7 +38,7 @@ def _occasions(session):
                       joinedload(TastingNote.bottle).joinedload(Bottle.wine).options(
                           joinedload(Wine.producer), joinedload(Wine.region_obj),
                           joinedload(Wine.appellation), joinedload(Wine.varietal)))
-             .order_by(TastingNote.date.desc(), TastingNote.sequence, TastingNote.id)
+             .order_by(TastingNote.date.is_(None), TastingNote.date.desc(), TastingNote.sequence, TastingNote.id)
              .limit(RECENT_OCCASIONS * WINES_PER_OCCASION * 2).all())
     occasions = {}
     for t in notes:

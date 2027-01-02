@@ -56,7 +56,7 @@ def tastings(session, *filters):
                 joinedload(Wine.producer), joinedload(Wine.appellation), joinedload(Wine.region_obj)),
         )
         .filter(*filters)
-        .order_by(TastingNote.date.desc(), TastingNote.sequence)
+        .order_by(TastingNote.date.is_(None), TastingNote.date.desc(), TastingNote.sequence)
         .all()
     )
     out = []

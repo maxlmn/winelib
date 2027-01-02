@@ -272,3 +272,21 @@ def test_cellartracker_unknowns_and_non_vintage():
         items = ic.plan(s, rows, ic.columns(list(rows[0])))
         assert [(it["cuvee"], it["vintage"]) for it in items] == [("", "2019"), ("Monte Bello", "2016"), ("Cuvée de Réserve", "NV")]
         assert ic.apply(s, items)["bottles"] == 12  # the bottles, not their 3 lines
+
+
+def test_a_currency_without_a_rate_is_left_out(client):
+    """Its price would count as the main currency's: the row waits for the rate, the summary says so."""
+    text = ("Producer,Wine,Vintage,Quantity,Location,Price,Currency\n"
+            "Domaine Z,A,2019,1,Cave,100000,JPY\nDomaine Z,B,2019,1,Cave,45,$\n"
+            "Domaine Z,C,2019,1,Cave,30,€\nDomaine Z,D,2019,1,Cave,,JPY\n")
+    result = run(client, text)["result"]
+    assert [i["pick"]["key"] for i in result["items"]] == ["4", "5"]
+    assert "No exchange rate for JPY (1), $ (1): add it in Settings" in result["summary"]
+    run(client, text, commit=True, keys=["2", "3", "4", "5"])
+    s = session_of(client)
+    assert sorted((b.price or 0, b.currency) for b in s.query(Bottle).filter(Bottle.location == "Cave")) == [(0, "SGD"), (30, "EUR")]
+    s.close()
+    rates = client.get("/api/settings").json()
+    rates["exchange_rates"]["JPY"] = 0.0087
+    assert client.put("/api/settings", json=rates).status_code == 200
+    assert [i["pick"]["key"] for i in run(client, text)["result"]["items"]] == ["2"]

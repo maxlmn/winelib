@@ -157,3 +157,14 @@ def test_photos(client, tmp_path, monkeypatch):
     assert client.get("/api/tastings/photos/odette_2024-03-01.JPG").content == b"jpeg"
     assert client.get("/api/tastings/photos/notes.txt").status_code == 404
     assert client.get(f"/api/tastings/photos/..%2F{os.path.basename(tmp_path)}%2Fodette_2024-03-01.JPG").status_code == 404
+
+
+def test_tastings_without_a_date_come_last(client):
+    from sqlalchemy.orm import sessionmaker
+    from db import get_session
+    from main import app
+    with sessionmaker(bind=next(app.dependency_overrides[get_session]()).get_bind())() as s:
+        s.add(TastingNote(bottle=Bottle(wine_id=1, qty=0, location="Consumed"), location="Unknown"))
+        s.commit()
+    dates = [t["date"] for t in client.get("/api/tastings").json()["tastings"]]
+    assert dates[-1] is None and None not in dates[:-1]
