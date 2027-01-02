@@ -136,6 +136,43 @@ test('a tasting without a date comes last in all time, as Undated, in every view
 	expect(errors).toEqual([]);
 });
 
+test('a grape filter leaves out the restaurant visits without wine', async ({ page }) => {
+	const visit = await (await page.request.post('/api/visits', { data: { date: `${year}-08-01`, place: { name: 'Sans Vin', type: 'Restaurant' } } })).json();
+	await page.route(/\/api\/tastings(\?latest=\d+)?$/, async (route) => {
+		const journal = await (await page.request.get('/api/tastings')).json();
+		journal.tastings[0].grapes = ['Cabernet Franc'];
+		await route.fulfill({ json: journal });
+	});
+	await page.goto('/tastings');
+	await expect(page.locator('.body article', { hasText: 'Sans Vin' })).toBeVisible();
+	await page.goto('/tastings?grape=Cabernet+Franc');
+	await expect(page.locator('.body article')).toHaveCount(1);
+	await expect(page.locator('.body article', { hasText: 'Sans Vin' })).toHaveCount(0);
+	await page.request.delete(`/api/visits/${visit.id}`);
+});
+
+test('What should I open: the ready wines whose window closes soonest first', async ({ page }) => {
+	const bottles: number[] = [];
+	// (added in another order than their windows')
+	for (const years of [9, 1, 14, 5, 2]) {
+		const r = await page.request.post('/api/bottles', {
+			data: {
+				wine: { producer: { name: 'Domaine Fenêtre' }, cuvee: `Plus ${years}`, vintage: '2015', type: 'White', drink_window_start: year - 2, drink_window_end: year + years },
+				qty: 1, location: 'R1'
+			}
+		});
+		expect(r.ok()).toBeTruthy();
+		bottles.push((await r.json()).id);
+	}
+	await page.goto('/');
+	const card = page.locator('section.open');
+	for (const years of [1, 2, 5, 9, 14]) {
+		await expect(card.locator('li a').first()).toHaveText(new RegExp(`Plus ${years}$`));
+		await card.getByRole('button', { name: /Another/ }).click();
+	}
+	for (const b of bottles) await page.request.delete(`/api/bottles/${b}`);
+});
+
 test("an evening at a place has its own note (the menu), shown on its card in the journal", async ({ page }) => {
 	const r = await page.request.post('/api/tastings', {
 		data: { source: 'other', wine: ids().plainWine, date: `${year}-09-12`, place: { name: 'Chez Odette', type: 'Restaurant' } }

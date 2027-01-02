@@ -45,8 +45,11 @@
 	let style = $state(''); // "something fresh tonight"
 	let maxPrice = $state<number | null>(null);
 	let includeYoung = $state(false);
-	let seed = $state(0); // "Another idea" reshuffles the ties
-	let step = $state(0); // compact: "Another" steps to the next bottle of the order (all of them in turn)
+	let step = $state(0); // "Another" steps to the next bottles of the order (all of them in turn)
+	$effect(() => {
+		void [color, region, style, maxPrice, includeYoung, listsOnly, from];
+		step = 0; // other bottles to pick from: back to the first
+	});
 
 	// Where to pick from: a storage group (the first in Settings' order by default, usually home) or anywhere ('*');
 	// remembered on this device
@@ -79,11 +82,11 @@
 	const regions = $derived([...new Set(here.map((b) => b.region))].sort((a, b) => a.localeCompare(b)));
 	const styles = $derived([...new Set(here.flatMap((b) => b.tags ?? []))].sort((a, b) => a.localeCompare(b)));
 
-	// A stable pseudo-random order per bottle and seed, to vary the picks among equals
-	const jitter = (id: number) => Math.abs(Math.sin(id * 12.9898 + seed * 78.233)) % 1;
+	// A stable pseudo-random order, to mix the picks among equals only
+	const jitter = (id: number) => Math.abs(Math.sin(id * 12.9898)) % 1;
 	// Past its window first (open it before it fades), then ready with the window closing soonest, then unknown
-	const rank = (b: Bottle) =>
-		b.maturity === 'past' ? 0 : b.maturity === 'ready' ? 1 + Math.min((b.drink_to ?? 9999) - new Date().getFullYear(), 50) / 100 : b.maturity === null ? 2 : 3;
+	const rank = (b: Bottle) => (b.maturity === 'past' ? 0 : b.maturity === 'ready' ? 1 : b.maturity === null ? 2 : 3);
+	const closes = (b: Bottle) => (b.maturity === 'ready' ? (b.drink_to ?? 9999) : 0);
 
 	// The lists naming it; those still waiting for it (an entry not ticked) first, and they're what's suggested
 	const lists = (b: Bottle) => onLists[b.wine_id] ?? [];
@@ -98,12 +101,15 @@
 			.filter((b) => !style || (b.tags ?? []).includes(style))
 			.filter((b) => !maxPrice || b.market_base <= maxPrice)
 			.filter((b) => includeYoung || b.maturity !== 'young')
-			.map((b) => ({ b, score: rank(b) + jitter(b.bottle_id) * 0.6 - (waiting(b) ? 4 : 0) }))
-			.sort((x, y) => x.score - y.score)
-			.map((x) => x.b)
+			.sort(
+				(x, y) =>
+					Number(waiting(y)) - Number(waiting(x)) || rank(x) - rank(y) || closes(x) - closes(y) || jitter(x.bottle_id) - jitter(y.bottle_id)
+			)
 	);
-	// The one bottle (compact), stepping through them all; else the first few, reshuffled among equals
-	const picks = $derived(compact ? (ordered.length ? [ordered[step % ordered.length]] : []) : ordered.slice(0, SHOWN));
+	// The one bottle (compact), else a few, stepping through them all
+	const shownAtOnce = $derived(compact ? 1 : SHOWN);
+	const first = $derived((step % Math.max(1, Math.ceil(ordered.length / shownAtOnce))) * shownAtOnce);
+	const picks = $derived(ordered.slice(first, first + shownAtOnce));
 	const label = (b: Bottle) => b.cuvee || [b.appellation, b.varietal].filter(Boolean).join(' · ');
 
 	// compact: the lie of the land of the bottle suggested (its vineyard's relief, when it has an outline worked out)
@@ -140,7 +146,7 @@
 	<div class="sec-head">
 		<h2>{compact ? 'Tonight, why not' : 'What should I open?'}</h2>
 		{#if !compact}<a class="cellar-link" href={links.cellar({ view: 'list' })}>The cellar →</a>{/if}
-		<button class="link" onclick={() => (compact ? (step += 1) : (seed += 1))}>{compact ? 'Another ↻' : 'Another idea ↻'}</button>
+		<button class="link" onclick={() => (step += 1)}>{compact ? 'Another ↻' : 'Another idea ↻'}</button>
 	</div>
 	<div class="filters">
 		<div class="chips">
@@ -149,10 +155,10 @@
 					<Icon name="bookmark" size={11} />On a list
 				</button>
 			{/if}
-			<button class="chip" class:on={!color} onclick={() => ((color = ''), (step = 0))}>Any</button>
+			<button class="chip" class:on={!color} onclick={() => (color = '')}>Any</button>
 			{#each colors as c (c)}
 				<!-- compact: the dot alone (its name on hover); the bubbles as bubbles, a dot alone reading as white or rosé -->
-				<button class="chip" class:on={color === c} class:dot-only={compact} onclick={() => ((color = c), (step = 0))} title={c} aria-label={c}>
+				<button class="chip" class:on={color === c} class:dot-only={compact} onclick={() => (color = c)} title={c} aria-label={c}>
 					<ColorMark color={c} size={compact ? 11 : 9} title={false} />{#if !compact}{c}{/if}
 				</button>
 			{/each}

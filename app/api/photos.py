@@ -270,6 +270,13 @@ def delete_label(wine_id):
     return bool(old)
 
 
+def delete_labels(wine_id):
+    """A deleted wine's label files, those kept aside for it too: another wine could be given its id."""
+    delete_label(wine_id)
+    for name in label_spares(wine_id):
+        delete_spare(wine_id, name)
+
+
 def save_photo(place, day, data, content_type):
     """Replaces the occasion's photo (whatever its previous format) and returns the new file name."""
     os.makedirs(PHOTOS_DIR, exist_ok=True)

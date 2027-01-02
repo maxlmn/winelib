@@ -57,7 +57,7 @@ export const emptyFilters = (period: Period = 'ytd'): TastingFilters => ({
 
 /** Filters on the wine itself: restaurant visits have no wine, so they drop out when any is set. */
 export const wineFiltered = (f: TastingFilters) =>
-	!!(f.q.trim() || f.wine || f.color.length || f.region.length || f.producer.length || f.appellation.length || f.vintage.length);
+	!!(f.q.trim() || f.wine || f.color.length || f.region.length || f.producer.length || f.appellation.length || f.grape.length || f.vintage.length);
 
 export const activeCount = (f: TastingFilters) =>
 	(f.q ? 1 : 0) + (f.wine ? 1 : 0) + LIST_KEYS.reduce((n, k) => n + f[k].length, 0);
