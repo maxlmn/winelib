@@ -316,3 +316,13 @@ def test_a_visits_photo_follows_it(client, photo_dir):
     put(client, JPEG, day="2024-06-01")
     client.put(f"/api/visits/{visit}", json={"date": "2024-06-02", "place": 1})
     assert [p.name for p in photo_dir.iterdir()] == ["Odette_2024-06-02.jpg"]
+
+
+def test_a_deleted_wines_labels_go_with_it(client, photo_dir):
+    wine = lambda cuvee: client.post("/api/wines", json={"producer": 1, "cuvee": cuvee, "vintage": "2019", "type": "Red"}).json()["id"]  # noqa: E731
+    gone, other = wine("A"), wine("B")
+    for name in (f"wine-label-{gone}.jpg", f"wine-label-{gone}-spare-1.png", f"wine-label-{other}.jpg", f"wine-label-{gone}0.jpg"):
+        photo_dir.mkdir(exist_ok=True)
+        (photo_dir / name).write_bytes(JPEG)
+    assert client.delete(f"/api/wines/{gone}").status_code == 200
+    assert sorted(p.name for p in photo_dir.iterdir()) == sorted([f"wine-label-{other}.jpg", f"wine-label-{gone}0.jpg"])

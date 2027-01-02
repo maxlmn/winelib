@@ -8,6 +8,10 @@
 - A tasting or a visit moved to another day or place takes the evening's photo with it, once nothing is left there.
 - Import a cellar: bottles priced in a currency without an exchange rate are left out and the currency named, rather
   than counted one to one; "€" and "£" are read as their currency.
+- What should I open?: always in its order, the ready wines whose window closes soonest first (chance could put a later
+  one before); Another idea goes on to the next ones.
+- Tasting Notes: a grape filter leaves out the restaurant visits without wine, as the other wine filters do.
+- Deleting a wine removes its label.
 - Cellar › Tables › Labels: the cellar as a contact sheet of its labels, one per wine, by colour and region: tiles
   of one shape, edge to edge, each label's background carried on to fill its own, its bottles' ends in the
   corner where they hide the least of it; the page's filters apply, and a click opens the wine. The wines without a label are listed at the end.

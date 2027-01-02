@@ -573,6 +573,7 @@ def delete_wine(wine_id: int, session: Session = Depends(get_session)):
     session.query(WineTag).filter_by(wine_id=w.id).delete()  # and its style tags
     session.delete(w)
     session.commit()
+    photos.delete_labels(wine_id)
     return {"deleted": wine_id, "producer_id": producer_id}
 
 
