@@ -88,7 +88,7 @@
 	// a year in wine: the filters' wines (a region, a colour…) over every year, the year chosen there
 	let yearOpen = $state(false);
 	const yearTastings = $derived(
-		yearOpen ? filterTastings(journal.tastings, { ...filters, period: 'all' }).map((t) => ({ ...t, group: t.region === 'Unknown' ? null : t.region })) : []
+		yearOpen ? filterTastings(journal.tastings, { ...filters, period: 'all' }).flatMap((t) => (t.date ? [{ ...t, date: t.date, group: t.region === 'Unknown' ? null : t.region }] : [])) : []
 	);
 	const yearMeals = $derived(yearOpen ? restaurantMeals(journal) : []);
 	const visits = $derived(filterVisits(journal, filters));

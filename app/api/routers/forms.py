@@ -902,13 +902,30 @@ def _follow_evening(session, tn, was):
         old.place_id, old.date = tn.place_id, tn.date
 
 
+def _occasion(x):
+    """(place id, its name as its photo's file has it, day) of a tasting or a visit"""
+    return x.place_id, x.place.name if x.place else getattr(x, "location", None), x.date
+
+
+def _follow_photo(session, was, now):
+    """A tasting or a visit moved to another day or place (saved): when nothing is left at the old one, its photo goes
+    with it (unless the new one has a photo)."""
+    (place_id, name, day), (_, new_name, new_day) = was, now
+    if was == now or not (name and day and new_name and new_day):
+        return
+    here = TastingNote.place_id == place_id if place_id else (TastingNote.place_id.is_(None) & (TastingNote.location == name))
+    if session.query(TastingNote).filter(here, TastingNote.date == day).count() or _evening_visit(session, place_id, day):
+        return
+    photos.move_photo(name, day, new_name, new_day)
+
+
 @router.put("/api/tastings/{tasting_id}")
 def update_tasting(tasting_id: int, data: TastingIn, session: Session = Depends(get_session)):
     tn = _get(session, TastingNote, tasting_id, "Tasting note")
-    was = (tn.place_id, tn.date)
+    was = _occasion(tn)
     _fill_tasting(session, tn, data)
     session.flush()
-    _follow_evening(session, tn, was)
+    _follow_evening(session, tn, (was[0], was[2]))
     # A bottle bought for the tasting alone takes the details; a cellar line's are its other bottles' too: left as
     # they are (edited from the bottle). Only the fields sent: one left out keeps its value
     if data.bottle and _is_adhoc(tn.bottle):
@@ -920,7 +937,9 @@ def update_tasting(tasting_id: int, data: TastingIn, session: Session = Depends(
     # bought for the tasting: its date follows the tasting's
     if _is_adhoc(tn.bottle) and tn.date:
         tn.bottle.purchase_date = tn.date
-    return {"id": _commit(session, tn), "bottle_id": tn.bottle_id, "wine_id": tn.bottle.wine_id}
+    _commit(session, tn)
+    _follow_photo(session, was, _occasion(tn))
+    return {"id": tn.id, "bottle_id": tn.bottle_id, "wine_id": tn.bottle.wine_id}
 
 
 def _is_adhoc(b):
@@ -1003,8 +1022,11 @@ def create_visit(data: VisitIn, session: Session = Depends(get_session)):
 @router.put("/api/visits/{visit_id}")
 def update_visit(visit_id: int, data: VisitIn, session: Session = Depends(get_session)):
     v = _get(session, RestaurantVisit, visit_id, "Visit")
+    was = _occasion(v)
     _fill_visit(session, v, data)
-    return {"id": _commit(session, v), "place_id": v.place_id}
+    _commit(session, v)
+    _follow_photo(session, was, _occasion(v))
+    return {"id": v.id, "place_id": v.place_id}
 
 
 @router.delete("/api/visits/{visit_id}")

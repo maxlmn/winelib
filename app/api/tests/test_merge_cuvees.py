@@ -1,4 +1,5 @@
 """Merging two spellings of a cuvée (app/api/tasks/merge_cuvees.py), from the similar cuvée names report."""
+import os
 
 import pytest
 
@@ -99,3 +100,30 @@ def test_a_merge_that_would_orphan_is_undone(client, monkeypatch):
 def test_needs_pairs(client):
     assert client.post("/api/maintenance/merge_cuvees", json={"commit": True}).status_code == 422
     assert "merge_cuvees" not in {t["id"] for t in client.get("/api/maintenance").json()["tasks"]}
+
+
+@pytest.mark.parametrize("task, pair", [("merge_cuvees", PAIR), ("merge_producers", {"keep": 1, "drop": 3})])
+def test_a_preview_leaves_the_labels_where_they_are(client, tmp_path, monkeypatch, task, pair):
+    import photos
+    from sqlalchemy.orm import sessionmaker
+    from db import get_session
+    from main import app
+    monkeypatch.setattr(photos, "PHOTOS_DIR", str(tmp_path / "images"))
+    monkeypatch.setattr(photos, "THUMBS_DIR", str(tmp_path / "thumbs"))
+    with sessionmaker(bind=next(app.dependency_overrides[get_session]()).get_bind())() as s:
+        kept = s.query(Wine).filter_by(producer_id=1, cuvee="Les Poyeux").one()
+        if task == "merge_cuvees":
+            drop = s.query(Wine).filter_by(producer_id=1, cuvee="Poyeux", vintage="2016", type="Red").one()
+        else:  # the same wine under a producer entered twice
+            drop = Wine(producer=Producer(id=3, name="Clos Rougeard (2)"), cuvee="Les Poyeux", vintage="2016", type="Red")
+            s.add(drop)
+            s.commit()
+        kept_id, drop_id = kept.id, drop.id
+    photos.save_label(drop_id, b"<svg/>", "image/svg+xml")
+    files = lambda: sorted(os.listdir(photos.PHOTOS_DIR))  # noqa: E731
+    client.post(f"/api/maintenance/{task}", json={"pairs": [pair]})
+    assert wait(client)["status"] == "done"
+    assert files() == [f"wine-label-{drop_id}.svg"]
+    client.post(f"/api/maintenance/{task}", json={"pairs": [pair], "commit": True})
+    assert wait(client)["status"] == "done"
+    assert files() == [f"wine-label-{kept_id}.svg"]

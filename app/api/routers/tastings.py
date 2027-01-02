@@ -35,7 +35,7 @@ TASTINGS_SQL = """
     LEFT JOIN places pl ON t.place_id = pl.id
     LEFT JOIN critic_scores pc ON pc.wine_id = w.id AND LOWER(pc.critic) = LOWER(:critic)
     {where}
-    ORDER BY t.date DESC, t.sequence
+    ORDER BY t.date IS NULL, t.date DESC, t.sequence
 """
 EVERY_TASTING = text(TASTINGS_SQL.format(where=""))
 TASTINGS_SINCE = text(TASTINGS_SQL.format(where="WHERE t.date >= :since"))
@@ -156,7 +156,7 @@ def tasting_detail(tasting_id: int, session: Session = Depends(get_session)):
         Wine.appellation_id == w.appellation_id, Wine.varietal_id == w.varietal_id)
     history = (session.query(TastingNote).options(*brief).join(Bottle)
                .filter(Bottle.wine_id.in_(related.scalar_subquery()), TastingNote.id != t.id)
-               .order_by(TastingNote.date.desc(), TastingNote.id.desc()).all())
+               .order_by(TastingNote.date.is_(None), TastingNote.date.desc(), TastingNote.id.desc()).all())
 
     import labels as wine_labels
     label_of = wine_labels.of_wines(session, [o.bottle.wine_id for o in occasion])

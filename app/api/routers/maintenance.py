@@ -311,7 +311,7 @@ def _cellar_csv(session, job):
     read = ic.day(example, order == "mdy") if example else None  # its example, as read
     if example:  # dates like 3/4/2024: which way they're read, to pick on the card
         columns["dates"] = order
-    results = ic.plan(session, rows, mapping, order)
+    results = ic.plan(session, rows, mapping, order, settings.current.exchange_rates)
     outcomes = _outcomes(job, rows, mapping, results)
     if job.commit:
         keys = set(job.params.get("keys") or [])
@@ -338,12 +338,16 @@ def _cellar_csv(session, job):
     new_producers = {it["producer_name"].lower() for it in adds if it["producer"] is None}
     new_wines = {it["wine_key"] for it in adds if it["wine"] is None}
     skipped = Counter(o.split(":")[0] for o in outcomes.elements() if o != "add")
+    no_rate = Counter(it["no_rate"] for it in results if it.get("no_rate"))
     unknown_apps = Counter(it["unknown_appellation"] for it in adds if it.get("unknown_appellation"))
     session.rollback()
     return {"summary": f"{_n(len(adds), 'row')} to add of {len(rows)}: {_n(len(new_producers), 'new producer')}, "
                        f"{_n(len(new_wines), 'new wine')}, {sum(1 for it in adds if it.get('bottle'))} bottle lines, "
                        f"{_n(sum(1 for it in adds if it.get('tasting')), 'tasting')}."
                        + (f" Left out: {', '.join(f'{o}: {n}' for o, n in skipped.most_common())}." if skipped else "")
+                       + (f" No exchange rate for {', '.join(f'{c} ({n})' for c, n in no_rate.most_common(12))}: add it in "
+                          f"Settings (or write the currency's code, like USD, in the file), then Preview again."
+                          if no_rate else "")
                        + (f" Appellations not recognised (left empty): "
                           f"{', '.join(f'{a} ({n})' for a, n in unknown_apps.most_common(12))}." if unknown_apps else "")
                        + (f" Dates read as {ic.DATE_ORDERS[order]}: {example} = {read.day} {read:%B %Y}"

@@ -4,6 +4,9 @@
 import { request, type FullConfig } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
+// The tastings are this year's: the Tasting Notes page opens on the year to date
+export const year = new Date().getFullYear();
+
 const square = (x: number, y: number, d: number) => ({
 	type: 'Polygon',
 	coordinates: [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]]
@@ -31,7 +34,7 @@ export default async function setup(config: FullConfig) {
 		data: { wine: bottle.wine_id, name: 'Le Bourg', village: 'Chacé', geometry: square(-0.07, 47.23, 0.01) }
 	}));
 	const tasting = await ok(await api.post('/api/tastings', {
-		data: { source: 'cellar', bottle_id: bottle.id, date: '2026-10-01', consume: true, notes: '' }
+		data: { source: 'cellar', bottle_id: bottle.id, date: `${year}-10-01`, consume: true, notes: '' }
 	}));
 	const plain = await ok(await api.post('/api/bottles', {
 		data: { wine: { producer: { name: 'Domaine Sans Carte' }, cuvee: '', vintage: '2020', type: 'Red', appellation: other.id }, qty: 1, location: 'R2' }

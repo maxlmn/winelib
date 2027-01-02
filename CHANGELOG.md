@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Previewing a merge (Similar cuvées, Duplicate producers) no longer moves the labels' files: they follow once the merge
+  is saved.
+- Tasting Notes: a tasting without a date no longer breaks All time; it comes last, as Undated, and last on Home too.
+- A tasting or a visit moved to another day or place takes the evening's photo with it, once nothing is left there.
+- Import a cellar: bottles priced in a currency without an exchange rate are left out and the currency named, rather
+  than counted one to one; "€" and "£" are read as their currency.
 - Cellar › Tables › Labels: the cellar as a contact sheet of its labels, one per wine, by colour and region: tiles
   of one shape, edge to edge, each label's background carried on to fill its own, its bottles' ends in the
   corner where they hide the least of it; the page's filters apply, and a click opens the wine. The wines without a label are listed at the end.

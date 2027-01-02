@@ -33,8 +33,8 @@ def thumbs_dir(tmp_path):
     return tmp_path / "thumbs"
 
 
-def put(client, data, content_type="image/jpeg", place="Odette"):
-    return client.put("/api/photos", params={"place": place, "date": DAY}, content=data, headers={"content-type": content_type})
+def put(client, data, content_type="image/jpeg", place="Odette", day=DAY):
+    return client.put("/api/photos", params={"place": place, "date": day}, content=data, headers={"content-type": content_type})
 
 
 def url(client, place="Odette"):
@@ -285,3 +285,34 @@ def test_the_journals_tastings_carry_their_wines_label(client, photo_dir):
     client.put(f"/api/wines/{wid}/label", content=JPEG, headers={"content-type": "image/jpeg"})
     rows = client.get("/api/tastings").json()["tastings"]
     assert all(t["label"]["url"].startswith(f"/api/tastings/photos/wine-label-{wid}.jpg") for t in rows if t["wine_id"] == wid)
+
+
+def test_an_evenings_photo_follows_it(client, photo_dir):
+    """Moved to another day or place, once nothing is left at the old one and the new one has no photo."""
+    def add(wine, day=DAY):
+        return client.post("/api/tastings", json={"source": "other", "wine": wine, "date": day, "place": 1}).json()["id"]
+    files = lambda: sorted(p.name for p in photo_dir.iterdir())  # noqa: E731
+    put(client, JPEG)
+    second = add(1)
+    move = lambda i, day, place=1: client.put(f"/api/tastings/{i}", json={"date": day, "place": place})  # noqa: E731
+    move(1, "2024-03-02")
+    assert files() == [f"Odette_{DAY}.jpg"]  # the other wine is still there
+    move(second, "2024-03-02")
+    assert files() == ["Odette_2024-03-02.jpg"]
+    assert client.get(f"/api/tastings/{second}").json()["photo"]
+    move(1, "2024-03-02", {"name": "Zen"})
+    move(second, "2024-03-02", {"name": "Zen"})
+    assert files() == ["Zen_2024-03-02.jpg"]
+    # the new day has its own: both are kept
+    client.put("/api/photos", params={"place": "Zen", "date": "2024-03-05"}, content=PNG, headers={"content-type": "image/png"})
+    zen = client.get(f"/api/tastings/{second}").json()["place"]["id"]
+    move(1, "2024-03-05", zen)
+    move(second, "2024-03-05", zen)
+    assert files() == ["Zen_2024-03-02.jpg", "Zen_2024-03-05.png"]
+
+
+def test_a_visits_photo_follows_it(client, photo_dir):
+    visit = client.post("/api/visits", json={"date": "2024-06-01", "place": 1}).json()["id"]
+    put(client, JPEG, day="2024-06-01")
+    client.put(f"/api/visits/{visit}", json={"date": "2024-06-02", "place": 1})
+    assert [p.name for p in photo_dir.iterdir()] == ["Odette_2024-06-02.jpg"]

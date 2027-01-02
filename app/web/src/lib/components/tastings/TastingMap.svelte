@@ -66,7 +66,10 @@
 		if (!current) return [];
 		const byDay = new Map<string, { wines: Tasting[]; visit?: Visit }>();
 		// Rows come newest first, in tasting order within a day
-		for (const t of current.wines) byDay.set(t.date, { wines: [...(byDay.get(t.date)?.wines ?? []), t] });
+		for (const t of current.wines) {
+			const day = t.date ?? ''; // without a date: last, as Undated
+			byDay.set(day, { wines: [...(byDay.get(day)?.wines ?? []), t] });
+		}
 		for (const v of current.visits) byDay.set(v.date, { wines: byDay.get(v.date)?.wines ?? [], visit: v });
 		return [...byDay].sort(([a], [b]) => b.localeCompare(a));
 	});

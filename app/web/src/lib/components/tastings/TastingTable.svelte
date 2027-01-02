@@ -46,7 +46,7 @@
 		const val = (t: Tasting) => (sortKey === 'score' ? parseFloat((t.score ?? '').replace(/^\D+/, '')) || null : t[sortKey]);
 		return [...tastings].sort((a, b) => {
 			const x = val(a), y = val(b);
-			if (x === y) return (a.date === b.date ? (a.seq ?? 0) - (b.seq ?? 0) : b.date.localeCompare(a.date));
+			if (x === y) return (a.date === b.date ? (a.seq ?? 0) - (b.seq ?? 0) : (b.date ?? '').localeCompare(a.date ?? ''));
 			if (x === null || x === '') return 1;
 			if (y === null || y === '') return -1;
 			return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;

@@ -16,7 +16,8 @@ Identical bottle rows add up (each row its bottles); bottles already there (that
 size, purchase date and price, counting the ones drunk or gone since) are left out, as a tasting already there (same
 date, rating and note), so importing the same file twice adds nothing. Ratings out of 5 (Vivino's stars) or 20 become
 out of 100; a range ("93-95") its middle. Dates like 3/4/2024 are read day first unless a date in the file says
-otherwise or it's CellarTracker's (American, month first): the preview says which, and can be told.
+otherwise or it's CellarTracker's (American, month first): the preview says which, and can be told. A price in a
+currency without an exchange rate in Settings leaves its row out, named in the summary, until the rate is added.
 """
 import re
 from collections import defaultdict
@@ -64,6 +65,9 @@ SIZES = {"375ml": "37.5cl", "37 5cl": "37.5cl", "half": "37.5cl", "750ml": "75cl
 REGION_NAMES = {"burgundy": "Bourgogne", "rhone valley": "Rhone", "loire valley": "Loire", "piedmont": "Piemonte",
                 "tuscany": "Toscana", "south west france": "Sud-Ouest", "southwest": "Sud-Ouest", "south west": "Sud-Ouest",
                 "languedoc roussillon": "Languedoc", "corse": "Corsica", "usa": "United States"}
+# A currency written as its symbol. Not "$" alone: it could be any dollar
+CURRENCIES = {"€": "EUR", "EURO": "EUR", "EUROS": "EUR", "£": "GBP", "US$": "USD", "S$": "SGD", "HK$": "HKD",
+              "A$": "AUD", "C$": "CAD", "NZ$": "NZD"}
 NEW_WINE, YOURS = "new wine", "your wine"
 EMPTY_WORDS_IN = ["cuvee", "colour", "category", "grape", "appellation", "region", "country", "location", "bin",
                   "vendor"]
@@ -109,6 +113,12 @@ def colour_of(colour, category):
     if kind in ("Sweet", "Fortified"):
         return kind
     return base or kind
+
+
+def currency_of(text):
+    """A currency's code: "eur", "€" -> "EUR"; None when empty."""
+    t = (text or "").strip().upper()
+    return CURRENCIES.get(t, t) or None
 
 
 def size_of(text):
@@ -278,8 +288,8 @@ class Planner:
     """Works out what each row of a spreadsheet adds (plan). It keeps what the rows above it add and match, so that a
     wine on two rows is created once and a bottle of yours is matched once."""
 
-    def __init__(self, session, rows, mapping, order=None):
-        self.session, self.rows, self.mapping = session, rows, mapping
+    def __init__(self, session, rows, mapping, order=None, rates=None):
+        self.session, self.rows, self.mapping, self.rates = session, rows, mapping, rates
         self.look = Lookup(session)
         self.commas = {f: decimal_comma(self.column(f)) for f in ("quantity", "price", "rating")}
         ratings = [rating_of(v, self.commas["rating"]) for v in self.column("rating")]
@@ -332,6 +342,10 @@ class Planner:
         vintage = vintage_of(row["vintage"]) if row["vintage"] else "NV"
         if vintage is None:
             return f"vintage not understood: {row['vintage']}"
+        currency = currency_of(row["currency"])
+        if self.rates is not None and currency and currency not in self.rates and self.priced_bottles(row):
+            item["no_rate"] = currency  # its price would count as the main currency's
+            return f"currency without a rate: {currency}"
         producer, several = self.look.producers.named(row["producer"])
         if several:
             item["fits"] = several
@@ -341,6 +355,10 @@ class Planner:
         item.update(producer=producer, producer_name=producer.name if producer else " ".join(row["producer"].split()),
                     vintage=vintage)
         return None
+
+    def priced_bottles(self, row):
+        qty = number(row["quantity"], self.commas["quantity"])
+        return bool(number(row["price"], self.commas["price"])) and (qty > 0 if qty is not None else bool(row["location"] or row["bin"]))
 
     def describe(self, item, row):
         """The wine's appellation, region, grapes, colour and cuvée; the producer and grapes to create."""
@@ -428,10 +446,15 @@ class Planner:
             return
         qty -= have
         item["bottle"] = {"qty": qty, "location": location or None, "bottle_size": size,
-                          "price": price, "currency": (row["currency"] or "").upper() or None,
+                          "price": price, "currency": self.currency(row, price),
                           "purchase_date": purchased, "vendor": row["vendor"] or None}
         item["actions"].append(f"{qty} bottle{'s' if qty > 1 else ''}" + (f" at {location}" if location else "")
                                + (f" ({have} already there)" if have else ""))
+
+    def currency(self, row, price):
+        """The bottle's currency; without a price, one without a rate isn't kept (None: the main one)."""
+        code = currency_of(row["currency"])
+        return code if price or self.rates is None or code in self.rates else None
 
     def add_tasting(self, item, row):
         rating = rating_of(row["rating"], self.commas["rating"])
@@ -463,10 +486,11 @@ def has_tasting(wine, tasted, rating, note):
                                     for b in wine.inventory for t in b.tastings)
 
 
-def plan(session, rows, mapping, order=None):
+def plan(session, rows, mapping, order=None, rates=None):
     """[{"line", "row", "outcome", "actions", ...}] per row: outcome "add" (a wine to create or find, bottles and a
-    tasting to add) or why it's left out. `order`: how to read dates like 3/4/2024 ("dmy", "mdy"; date_order)."""
-    planner = Planner(session, rows, mapping, order)
+    tasting to add) or why it's left out. `order`: how to read dates like 3/4/2024 ("dmy", "mdy"; date_order). `rates`: the
+    currencies with an exchange rate; bottles priced in another are left out."""
+    planner = Planner(session, rows, mapping, order, rates)
     # the line: the spreadsheet's row (blank ones counted)
     return [planner.row(getattr(raw, "line", n), raw) for n, raw in enumerate(rows, start=2)]
 

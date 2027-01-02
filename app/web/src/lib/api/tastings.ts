@@ -4,7 +4,7 @@ export interface Tasting {
 	id: number;
 	/** its wine's uploaded label (another vintage's of the cuvée, from_vintage, when it has none), or none */
 	label?: { url: string; from_vintage: string | null } | null;
-	date: string;
+	date: string | null;
 	seq: number | null;
 	glasses: number | null;
 	rating: number | null;
